@@ -1,8 +1,6 @@
 import * as v from "@valibot/valibot";
 import { DOCS_EXT_REF_TOKEN } from "../../token.ts";
-import {
-  DEFAULT_COMMIT_HEADER_TEMPLATE,
-} from "../../../constants/defaults/string-templates.ts";
+import { SINGLE_REPO_CONFIG_DEFAULTS } from "../../../constants/defaults/config.ts";
 import { trimNonEmptyStringSchema } from "../../string.ts";
 
 const commitConfigDesc = "Configuration specific to commits.";
@@ -31,14 +29,19 @@ export const CommitConfigSchema = v.pipe(
     ),
 
     headerTemplate: v.pipe(
-      v.optional(trimNonEmptyStringSchema, DEFAULT_COMMIT_HEADER_TEMPLATE),
+      v.optional(
+        trimNonEmptyStringSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.commit.headerTemplate,
+      ),
       v.metadata({
         description:
           "String template for commit header, using with string patterns like {{ nextVersion }}. You can optionally include a " +
           "CI skip token here (or body/footer) to prevent downstream pipeline runs (e.g., `[skip ci]` or `[ci skip]` " +
           "for GitHub, GitLab, and Bitbucket).\n" +
           "Allowed patterns to use are: all fixed and dynamic string patterns.\n" +
-          `Default: ${JSON.stringify(DEFAULT_COMMIT_HEADER_TEMPLATE)}`,
+          `Default: ${
+            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.commit.headerTemplate)
+          }`,
       }),
     ),
     headerTemplatePath: v.pipe(

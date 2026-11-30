@@ -1,0 +1,381 @@
+﻿2026-11-27T09:41:15.7762331Z Current runner version: '2.338.2'
+2026-11-27T09:41:15.7785374Z ##[group]Runner Image Provisioner
+2026-11-27T09:41:15.7786191Z Hosted Compute Agent
+2026-11-27T09:41:15.7786885Z Version: 20261111.635
+2026-11-27T09:41:15.7787521Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-27T09:41:15.7788183Z Build Date: 2026-11-11T01:49:01Z
+2026-11-27T09:41:15.7788836Z Worker ID: {04590727-4efd-484c-a292-a96b34f37cfd}
+2026-11-27T09:41:15.7789517Z Region: westus3
+2026-11-27T09:41:15.7790002Z Cloud: Azure
+2026-11-27T09:41:15.7790532Z ##[endgroup]
+2026-11-27T09:41:15.7791938Z ##[group]Operating System
+2026-11-27T09:41:15.7792662Z Ubuntu
+2026-11-27T09:41:15.7793158Z 26.04.1
+2026-11-27T09:41:15.7793631Z LTS
+2026-11-27T09:41:15.7794122Z ##[endgroup]
+2026-11-27T09:41:15.7794620Z ##[group]Runner Image
+2026-11-27T09:41:15.7795165Z Image: ubuntu-26.04
+2026-11-27T09:41:15.7795755Z Version: 20261116.202.1
+2026-11-27T09:41:15.7796982Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261116.202/images/ubuntu/Ubuntu2604-Readme.md
+2026-11-27T09:41:15.7798413Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261116.202
+2026-11-27T09:41:15.7799343Z ##[endgroup]
+2026-11-27T09:41:15.7800543Z ##[group]GITHUB_TOKEN Permissions
+2026-11-27T09:41:15.7802706Z Contents: write
+2026-11-27T09:41:15.7803559Z Issues: read
+2026-11-27T09:41:15.7804096Z Metadata: read
+2026-11-27T09:41:15.7804642Z PullRequests: write
+2026-11-27T09:41:15.7805162Z ##[endgroup]
+2026-11-27T09:41:15.7807787Z Secret source: Actions
+2026-11-27T09:41:15.7808773Z Cache mode: write
+2026-11-27T09:41:15.7809374Z Prepare workflow directory
+2026-11-27T09:41:15.8122251Z Prepare all required actions
+2026-11-27T09:41:15.8191716Z Getting action download info
+2026-11-27T09:41:16.1790913Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-11-27T09:41:16.2459764Z Download action repository 'ptphongkmf/zephyr-release@canary' (SHA:97a83134e40919b1bbdac50cea2f48acb7c40a05)
+2026-11-27T09:41:16.9873151Z Complete job name: release
+2026-11-27T09:41:17.0644742Z ##[group]Run actions/checkout@v4
+2026-11-27T09:41:17.0645747Z with:
+2026-11-27T09:41:17.0646222Z   fetch-depth: 0
+2026-11-27T09:41:17.0647161Z   repository: ptphongkmf/test-throwaway
+2026-11-27T09:41:17.0650887Z   token: ***
+2026-11-27T09:41:17.0651336Z   ssh-strict: true
+2026-11-27T09:41:17.0651855Z   ssh-user: git
+2026-11-27T09:41:17.0652377Z   persist-credentials: true
+2026-11-27T09:41:17.0652920Z   clean: true
+2026-11-27T09:41:17.0653436Z   sparse-checkout-cone-mode: true
+2026-11-27T09:41:17.0653975Z   fetch-tags: false
+2026-11-27T09:41:17.0654489Z   show-progress: true
+2026-11-27T09:41:17.0654964Z   lfs: false
+2026-11-27T09:41:17.0655426Z   submodules: false
+2026-11-27T09:41:17.0655943Z   set-safe-directory: true
+2026-11-27T09:41:17.0656713Z   allow-unsafe-pr-checkout: false
+2026-11-27T09:41:17.0657694Z ##[endgroup]
+2026-11-27T09:41:17.3100123Z Syncing repository: ptphongkmf/test-throwaway
+2026-11-27T09:41:17.3103507Z ##[group]Getting Git version info
+2026-11-27T09:41:17.3105167Z Working directory is '/home/runner/work/test-throwaway/test-throwaway'
+2026-11-27T09:41:17.3107506Z [command]/usr/bin/git version
+2026-11-27T09:41:17.3108352Z git version 2.56.1
+2026-11-27T09:41:17.3110652Z ##[endgroup]
+2026-11-27T09:41:17.3116777Z Temporarily overriding HOME='/home/runner/work/_temp/88583c66-2f86-40c9-ab53-592053b24120' before making global git config changes
+2026-11-27T09:41:17.3118001Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-27T09:41:17.3119077Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/test-throwaway/test-throwaway
+2026-11-27T09:41:17.3120781Z Deleting the contents of '/home/runner/work/test-throwaway/test-throwaway'
+2026-11-27T09:41:17.3121770Z ##[group]Initializing the repository
+2026-11-27T09:41:17.3122424Z [command]/usr/bin/git init /home/runner/work/test-throwaway/test-throwaway
+2026-11-27T09:41:17.3191800Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-27T09:41:17.3194269Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-27T09:41:17.3195627Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-27T09:41:17.3196918Z hint: call:
+2026-11-27T09:41:17.3197894Z hint:
+2026-11-27T09:41:17.3198976Z hint: 	git config --global init.defaultBranch <name>
+2026-11-27T09:41:17.3200002Z hint:
+2026-11-27T09:41:17.3201197Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-27T09:41:17.3202635Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-27T09:41:17.3203620Z hint:
+2026-11-27T09:41:17.3204468Z hint: 	git branch -m <name>
+2026-11-27T09:41:17.3205328Z hint:
+2026-11-27T09:41:17.3207470Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-27T09:41:17.3208948Z Initialized empty Git repository in /home/runner/work/test-throwaway/test-throwaway/.git/
+2026-11-27T09:41:17.3216045Z [command]/usr/bin/git remote add origin https://github.com/ptphongkmf/test-throwaway
+2026-11-27T09:41:17.3261148Z ##[endgroup]
+2026-11-27T09:41:17.3262039Z ##[group]Disabling automatic garbage collection
+2026-11-27T09:41:17.3265745Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-27T09:41:17.3293085Z ##[endgroup]
+2026-11-27T09:41:17.3293928Z ##[group]Setting up auth
+2026-11-27T09:41:17.3301187Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-27T09:41:17.3329902Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-27T09:41:17.3699949Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-27T09:41:17.3732239Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-27T09:41:17.3969301Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-27T09:41:17.3998983Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-27T09:41:17.4204722Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-27T09:41:17.4237239Z ##[endgroup]
+2026-11-27T09:41:17.4238518Z ##[group]Fetching the repository
+2026-11-27T09:41:17.4247969Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-11-27T09:41:17.9167832Z From https://github.com/ptphongkmf/test-throwaway
+2026-11-27T09:41:17.9168778Z  * [new branch]      main       -> origin/main
+2026-11-27T09:41:17.9179852Z [command]/usr/bin/git branch --list --remote origin/main
+2026-11-27T09:41:17.9199100Z   origin/main
+2026-11-27T09:41:17.9206809Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-11-27T09:41:17.9224069Z 1c57ea6541a2328849e19c91a105c7597a1b2376
+2026-11-27T09:41:17.9233601Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +e514955e73976bf9c94438ebc0a501f3bc5083ce:refs/remotes/origin/main
+2026-11-27T09:41:17.9285059Z From https://github.com/ptphongkmf/test-throwaway
+2026-11-27T09:41:17.9286211Z  + 1c57ea6...e514955 e514955e73976bf9c94438ebc0a501f3bc5083ce -> origin/main  (forced update)
+2026-11-27T09:41:17.9289545Z ##[endgroup]
+2026-11-27T09:41:17.9291195Z ##[group]Determining the checkout info
+2026-11-27T09:41:17.9292138Z ##[endgroup]
+2026-11-27T09:41:17.9294969Z [command]/usr/bin/git sparse-checkout disable
+2026-11-27T09:41:17.9329599Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-27T09:41:17.9350166Z ##[group]Checking out the ref
+2026-11-27T09:41:17.9353299Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-11-27T09:41:17.9394355Z Switched to a new branch 'main'
+2026-11-27T09:41:17.9399331Z branch 'main' set up to track 'origin/main'.
+2026-11-27T09:41:17.9407813Z ##[endgroup]
+2026-11-27T09:41:17.9439972Z [command]/usr/bin/git log -1 --format=%H
+2026-11-27T09:41:17.9457451Z e514955e73976bf9c94438ebc0a501f3bc5083ce
+2026-11-27T09:41:17.9690598Z ##[group]Run ptphongkmf/zephyr-release@canary
+2026-11-27T09:41:17.9691294Z with:
+2026-11-27T09:41:17.9691785Z   config-path: .zephyr-release.json
+2026-11-27T09:41:17.9692370Z   config-format: json
+2026-11-27T09:41:17.9696301Z   token: ***
+2026-11-27T09:41:17.9697173Z   config-override-format: auto
+2026-11-27T09:41:17.9697723Z   source-mode: remote
+2026-11-27T09:41:17.9698222Z ##[endgroup]
+2026-11-27T09:41:18.2903154Z 🔹 Zephyr Release Started 🍃 • version: 0.12.1 • at: 2026-11-27T09:41:18.233Z
+2026-11-27T09:41:18.2907462Z [34m❯ [39m⏳ Starting: Get operation inputs
+2026-11-27T09:41:18.2919780Z ##[group]  │ Parsed inputs:
+2026-11-27T09:41:18.2920878Z   │ {
+2026-11-27T09:41:18.2926090Z   │   "token": "***",
+2026-11-27T09:41:18.2927141Z   │   "triggerCommitHash": "e514955e73976bf9c94438ebc0a501f3bc5083ce",
+2026-11-27T09:41:18.2928035Z   │   "triggerBranchName": "main",
+2026-11-27T09:41:18.2928914Z   │   "workspacePath": "/home/runner/work/test-throwaway/test-throwaway",
+2026-11-27T09:41:18.2929919Z   │   "configPath": ".zephyr-release.json",
+2026-11-27T09:41:18.2930591Z   │   "configFormat": "json",
+2026-11-27T09:41:18.2931160Z   │   "configOverride": "",
+2026-11-27T09:41:18.2931734Z   │   "configOverrideFormat": "auto",
+2026-11-27T09:41:18.2932346Z   │   "sourceMode": {
+2026-11-27T09:41:18.2932843Z   │     "mode": "remote",
+2026-11-27T09:41:18.2933359Z   │     "overrides": {}
+2026-11-27T09:41:18.2933829Z   │   }
+2026-11-27T09:41:18.2934206Z   │ }
+2026-11-27T09:41:18.2934923Z ##[endgroup]
+2026-11-27T09:41:18.2935444Z [34m❯ [39m✔ Finished: Get operation inputs
+2026-11-27T09:41:18.2936186Z [34m❯ [39m⏳ Starting: Initialize operation runtime
+2026-11-27T09:41:18.2937555Z   │ Setting up provider context with inputs
+2026-11-27T09:41:18.2940763Z   │ Initializing @rainbowatcher/toml-edit-js wasm module...
+2026-11-27T09:41:18.2983046Z [34m❯ [39m✔ Finished: Initialize operation runtime
+2026-11-27T09:41:18.2984434Z [34m❯ [39m⏳ Starting: Resolve config from file and override
+2026-11-27T09:41:18.2985760Z   │ Reading config file from path...
+2026-11-27T09:41:18.6825371Z   │ Config file parsed successfully (json)
+2026-11-27T09:41:18.6828720Z   │ Reading config override from inputs...
+2026-11-27T09:41:18.6831122Z   │ Config override not provided. Skipping...
+2026-11-27T09:41:18.6833551Z   │ Resolving final config...
+2026-11-27T09:41:18.6836042Z   │ Only config file exist, use config file as final config
+2026-11-27T09:41:18.6845008Z ##[group]  │ Resolved config:
+2026-11-27T09:41:18.6847571Z   │ {
+2026-11-27T09:41:18.6849325Z   │   "timeZone": "UTC",
+2026-11-27T09:41:18.6851326Z   │   "releaseFlow": "review",
+2026-11-27T09:41:18.6853261Z   │   "review": {
+2026-11-27T09:41:18.6855235Z   │     "draft": false,
+2026-11-27T09:41:18.6857812Z   │     "workingBranchNameTemplate": "zephyr-release/{{ triggerBranchName }}",
+2026-11-27T09:41:18.6861608Z   │     "titleTemplate": "chore: release {{ releases | format_release_tags }}",
+2026-11-27T09:41:18.6864782Z   │     "headerTemplate": "# 🤖 Release Proposal",
+2026-11-27T09:41:18.6868641Z   │     "bodyTemplate": "{{ releases | format_proposal_body }}",
+2026-11-27T09:41:18.6872480Z   │     "footerTemplate": "---\n*This proposal was generated with [Zephyr Release](https://github.com/ptphongkmf/zephyr-release)*",
+2026-11-27T09:41:18.6876773Z   │     "labels": {}
+2026-11-27T09:41:18.6878412Z   │   },
+2026-11-27T09:41:18.6879861Z   │   "auto": {
+2026-11-27T09:41:18.6881511Z   │     "triggerStrategy": {
+2026-11-27T09:41:18.6883410Z   │       "type": "commit-types",
+2026-11-27T09:41:18.6885582Z   │       "minCommitCount": 1,
+2026-11-27T09:41:18.6887998Z   │       "requireBreaking": false
+2026-11-27T09:41:18.6890186Z   │     }
+2026-11-27T09:41:18.6892238Z   │   },
+2026-11-27T09:41:18.6893534Z   │   "initialVersion": "0.1.0",
+2026-11-27T09:41:18.6895215Z   │   "commitTypes": [
+2026-11-27T09:41:18.6896824Z   │     {
+2026-11-27T09:41:18.6898045Z   │       "type": "feat",
+2026-11-27T09:41:18.6899625Z   │       "section": "Features",
+2026-11-27T09:41:18.6901834Z   │       "hidden": false
+2026-11-27T09:41:18.6903129Z   │     },
+2026-11-27T09:41:18.6904737Z   │     {
+2026-11-27T09:41:18.6905868Z   │       "type": "fix",
+2026-11-27T09:41:18.6907939Z   │       "section": "Bug Fixes",
+2026-11-27T09:41:18.6910104Z   │       "hidden": false
+2026-11-27T09:41:18.6912064Z   │     },
+2026-11-27T09:41:18.6913785Z   │     {
+2026-11-27T09:41:18.6915573Z   │       "type": "perf",
+2026-11-27T09:41:18.6917978Z   │       "section": "Performance Improvements",
+2026-11-27T09:41:18.6920482Z   │       "hidden": false
+2026-11-27T09:41:18.6922481Z   │     },
+2026-11-27T09:41:18.6924176Z   │     {
+2026-11-27T09:41:18.6925826Z   │       "type": "revert",
+2026-11-27T09:41:18.6927886Z   │       "section": "Reverts",
+2026-11-27T09:41:18.6929324Z   │       "hidden": false
+2026-11-27T09:41:18.6931008Z   │     },
+2026-11-27T09:41:18.6932339Z   │     {
+2026-11-27T09:41:18.6934021Z   │       "type": "docs",
+2026-11-27T09:41:18.6936042Z   │       "section": "Documentation",
+2026-11-27T09:41:18.6938540Z   │       "hidden": true
+2026-11-27T09:41:18.6940351Z   │     },
+2026-11-27T09:41:18.6941345Z   │     {
+2026-11-27T09:41:18.6942672Z   │       "type": "style",
+2026-11-27T09:41:18.6943927Z   │       "section": "Styles",
+2026-11-27T09:41:18.6945726Z   │       "hidden": true
+2026-11-27T09:41:18.6947841Z   │     },
+2026-11-27T09:41:18.6949721Z   │     {
+2026-11-27T09:41:18.6951788Z   │       "type": "chore",
+2026-11-27T09:41:18.6954315Z   │       "section": "Miscellaneous Chores",
+2026-11-27T09:41:18.6957182Z   │       "hidden": true
+2026-11-27T09:41:18.6959394Z   │     },
+2026-11-27T09:41:18.6961699Z   │     {
+2026-11-27T09:41:18.6963810Z   │       "type": "refactor",
+2026-11-27T09:41:18.6966497Z   │       "section": "Code Refactoring",
+2026-11-27T09:41:18.6969176Z   │       "hidden": true
+2026-11-27T09:41:18.6971419Z   │     },
+2026-11-27T09:41:18.6973352Z   │     {
+2026-11-27T09:41:18.6975312Z   │       "type": "test",
+2026-11-27T09:41:18.6977785Z   │       "section": "Tests",
+2026-11-27T09:41:18.6980422Z   │       "hidden": true
+2026-11-27T09:41:18.6982486Z   │     },
+2026-11-27T09:41:18.6984068Z   │     {
+2026-11-27T09:41:18.6985715Z   │       "type": "build",
+2026-11-27T09:41:18.6987902Z   │       "section": "Build System",
+2026-11-27T09:41:18.6990098Z   │       "hidden": true
+2026-11-27T09:41:18.6991964Z   │     },
+2026-11-27T09:41:18.6993545Z   │     {
+2026-11-27T09:41:18.6995155Z   │       "type": "ci",
+2026-11-27T09:41:18.6997380Z   │       "section": "Continuous Integration",
+2026-11-27T09:41:18.6999741Z   │       "hidden": true
+2026-11-27T09:41:18.7001574Z   │     }
+2026-11-27T09:41:18.7003142Z   │   ],
+2026-11-27T09:41:18.7004833Z   │   "maxCommitsToResolve": 100,
+2026-11-27T09:41:18.7007440Z   │   "allowedReleaseAsCommitTypes": [
+2026-11-27T09:41:18.7009537Z   │     "<ALL>"
+2026-11-27T09:41:18.7011248Z   │   ],
+2026-11-27T09:41:18.7012769Z   │   "bumpStrategy": {
+2026-11-27T09:41:18.7014728Z   │     "treatMajorAsMinorPreStable": true,
+2026-11-27T09:41:18.7017467Z   │     "treatMinorAsPatchPreStable": true,
+2026-11-27T09:41:18.7019826Z   │     "major": {
+2026-11-27T09:41:18.7021622Z   │       "countBreakingAs": "commit",
+2026-11-27T09:41:18.7023875Z   │       "commitsPerBump": "Infinity"
+2026-11-27T09:41:18.7025954Z   │     },
+2026-11-27T09:41:18.7027623Z   │     "minor": {
+2026-11-27T09:41:18.7029297Z   │       "types": [
+2026-11-27T09:41:18.7030999Z   │         "feat"
+2026-11-27T09:41:18.7032612Z   │       ],
+2026-11-27T09:41:18.7034341Z   │       "countBreakingAs": "commit",
+2026-11-27T09:41:18.7036782Z   │       "commitsPerBump": "Infinity"
+2026-11-27T09:41:18.7038898Z   │     },
+2026-11-27T09:41:18.7040436Z   │     "patch": {
+2026-11-27T09:41:18.7042068Z   │       "types": [
+2026-11-27T09:41:18.7044039Z   │         "fix",
+2026-11-27T09:41:18.7045603Z   │         "perf"
+2026-11-27T09:41:18.7047352Z   │       ],
+2026-11-27T09:41:18.7049055Z   │       "countBreakingAs": "commit",
+2026-11-27T09:41:18.7051420Z   │       "commitsPerBump": "Infinity"
+2026-11-27T09:41:18.7053491Z   │     },
+2026-11-27T09:41:18.7055284Z   │     "prerelease": {
+2026-11-27T09:41:18.7057345Z   │       "enabled": false,
+2026-11-27T09:41:18.7059426Z   │       "treatOverrideAsSignificant": false
+2026-11-27T09:41:18.7061652Z   │     },
+2026-11-27T09:41:18.7063150Z   │     "build": {
+2026-11-27T09:41:18.7064800Z   │       "enabled": false,
+2026-11-27T09:41:18.7067025Z   │       "treatOverrideAsSignificant": false
+2026-11-27T09:41:18.7069273Z   │     }
+2026-11-27T09:41:18.7071152Z   │   },
+2026-11-27T09:41:18.7072653Z   │   "changelog": {
+2026-11-27T09:41:18.7074450Z   │     "writeToFile": true,
+2026-11-27T09:41:18.7076649Z   │     "path": "CHANGELOG.md",
+2026-11-27T09:41:18.7078808Z   │     "commitGroupMode": "scope-last",
+2026-11-27T09:41:18.7081262Z   │     "commitSortOrder": "alphabetical",
+2026-11-27T09:41:18.7083822Z   │     "fileHeaderTemplate": "# Changelog\n\n<br>",
+2026-11-27T09:41:18.7086757Z   │     "fileReleaseTemplate": "{{ changelogRelease }}",
+2026-11-27T09:41:18.7092140Z   │     "releaseHeaderTemplate": "## {{ nextVersion | wrap_compare_latest_tag: tagName }} (\n    {{- YYYY }}-{{ MM }}-{{ DD }}) <!-- timezone: {{ timeZone }} -->",
+2026-11-27T09:41:18.7097555Z   │     "releaseSectionHeadingTemplate": "### {{ section }}",
+2026-11-27T09:41:18.7104512Z   │     "releaseSectionEntryTemplate": "- {% if scope %}**{{ scope }}:** {% endif %}{{ desc | format_commit_references: commit }} ([{{ hash | slice: 0, 7 }}](\n  {{- host }}/{{ namespace }}/{{ repository }}/{{ commitPathPart }}/{{ hash }}))",
+2026-11-27T09:41:18.7111469Z   │     "releaseBreakingSectionHeading": "### ⚠ BREAKING CHANGES",
+2026-11-27T09:41:18.7116026Z   │     "releaseBreakingSectionEntryTemplate": "- {% if scope %}**{{ scope }}:** {% endif %}{{ breakingDesc }}",
+2026-11-27T09:41:18.7119147Z   │     "releaseSectionHeadingTemplateAlt": "### {{ sectionAlt }}"
+2026-11-27T09:41:18.7120714Z   │   },
+2026-11-27T09:41:18.7121591Z   │   "commit": {
+2026-11-27T09:41:18.7123055Z   │     "headerTemplate": "chore: release {{ releases | format_release_tags }}"
+2026-11-27T09:41:18.7124796Z   │   },
+2026-11-27T09:41:18.7125664Z   │   "tag": {
+2026-11-27T09:41:18.7126806Z   │     "createTag": true,
+2026-11-27T09:41:18.7128020Z   │     "nameTemplate": "v{{ nextVersion }}",
+2026-11-27T09:41:18.7129370Z   │     "type": "lightweight",
+2026-11-27T09:41:18.7130659Z   │     "messageTemplate": "Release {{ tagName }}"
+2026-11-27T09:41:18.7131992Z   │   },
+2026-11-27T09:41:18.7132880Z   │   "release": {
+2026-11-27T09:41:18.7133907Z   │     "createRelease": true,
+2026-11-27T09:41:18.7135084Z   │     "prerelease": false,
+2026-11-27T09:41:18.7136208Z   │     "draft": false,
+2026-11-27T09:41:18.7137466Z   │     "setLatest": true,
+2026-11-27T09:41:18.7138621Z   │     "titleTemplate": "{{ tagName }}",
+2026-11-27T09:41:18.7140047Z   │     "bodyTemplate": "{{ changelogRelease }}"
+2026-11-27T09:41:18.7141365Z   │   },
+2026-11-27T09:41:18.7142278Z   │   "commandHooks": {
+2026-11-27T09:41:18.7143314Z   │     "timeout": 60000,
+2026-11-27T09:41:18.7144416Z   │     "continueOnError": false,
+2026-11-27T09:41:18.7145697Z   │     "stdoutOverrideFormat": "auto"
+2026-11-27T09:41:18.7146972Z   │   },
+2026-11-27T09:41:18.7147856Z   │   "workspace": {
+2026-11-27T09:41:18.7148870Z   │     "packages/core": {
+2026-11-27T09:41:18.7149982Z   │       "name": "core",
+2026-11-27T09:41:18.7151075Z   │       "title": "Core Library",
+2026-11-27T09:41:18.7152260Z   │       "versionFiles": [
+2026-11-27T09:41:18.7153434Z   │         {
+2026-11-27T09:41:18.7154418Z   │           "path": "package.json",
+2026-11-27T09:41:18.7155668Z   │           "format": "auto",
+2026-11-27T09:41:18.7157010Z   │           "extractor": "auto",
+2026-11-27T09:41:18.7158244Z   │           "selector": "$.version",
+2026-11-27T09:41:18.7159735Z   │           "primary": false
+2026-11-27T09:41:18.7160837Z   │         }
+2026-11-27T09:41:18.7161734Z   │       ]
+2026-11-27T09:41:18.7162608Z   │     },
+2026-11-27T09:41:18.7163534Z   │     "packages/cli": {
+2026-11-27T09:41:18.7164596Z   │       "name": "cli",
+2026-11-27T09:41:18.7165761Z   │       "title": "Command Line Interface",
+2026-11-27T09:41:18.7167434Z   │       "versionFiles": [
+2026-11-27T09:41:18.7168520Z   │         {
+2026-11-27T09:41:18.7169514Z   │           "path": "package.json",
+2026-11-27T09:41:18.7170752Z   │           "format": "auto",
+2026-11-27T09:41:18.7171912Z   │           "extractor": "auto",
+2026-11-27T09:41:18.7173128Z   │           "selector": "$.version",
+2026-11-27T09:41:18.7174376Z   │           "primary": false
+2026-11-27T09:41:18.7175469Z   │         }
+2026-11-27T09:41:18.7176438Z   │       ]
+2026-11-27T09:41:18.7177320Z   │     },
+2026-11-27T09:41:18.7178284Z   │     "packages/shared-utils": {
+2026-11-27T09:41:18.7179522Z   │       "name": "shared-utils",
+2026-11-27T09:41:18.7180797Z   │       "title": "Shared Utilities",
+2026-11-27T09:41:18.7182041Z   │       "versionFiles": [
+2026-11-27T09:41:18.7183104Z   │         {
+2026-11-27T09:41:18.7184087Z   │           "path": "package.json",
+2026-11-27T09:41:18.7185331Z   │           "format": "auto",
+2026-11-27T09:41:18.7186590Z   │           "extractor": "auto",
+2026-11-27T09:41:18.7188485Z   │           "selector": "$.version",
+2026-11-27T09:41:18.7190451Z   │           "primary": false
+2026-11-27T09:41:18.7192048Z   │         }
+2026-11-27T09:41:18.7193220Z   │       ]
+2026-11-27T09:41:18.7194145Z   │     }
+2026-11-27T09:41:18.7194995Z   │   }
+2026-11-27T09:41:18.7195839Z   │ }
+2026-11-27T09:41:18.7197657Z ##[endgroup]
+2026-11-27T09:41:18.7198907Z [34m❯ [39m✔ Finished: Resolve config from file and override
+2026-11-27T09:41:18.7226568Z ##[error]❌ Operation Failed! • An error occurred:
+  Failed to merge workspace config for "core" at "packages/core": Validation error: Invalid key: Expected never but received "workspace"
+  Field: workspace
+  Expected: never
+  Received: ""workspace""
+2026-11-27T09:41:18.7240512Z ##[group]Stack trace:
+2026-11-27T09:41:18.7242953Z Error: Failed to merge workspace config for "core" at "packages/core": Validation error: Invalid key: Expected never but received "workspace"
+2026-11-27T09:41:18.7245527Z   Field: workspace
+2026-11-27T09:41:18.7246865Z   Expected: never
+2026-11-27T09:41:18.7247873Z   Received: ""workspace""
+2026-11-27T09:41:18.7250237Z     at deepMergeWorkspaceConfig (file:///home/runner/work/_actions/ptphongkmf/zephyr-release/canary/dist/main.mjs:116875:11)
+2026-11-27T09:41:18.7253384Z     at file:///home/runner/work/_actions/ptphongkmf/zephyr-release/canary/dist/main.mjs:116862:26
+2026-11-27T09:41:18.7255389Z     at Array.map (<anonymous>)
+2026-11-27T09:41:18.7257773Z     at resolveWorkspaces (file:///home/runner/work/_actions/ptphongkmf/zephyr-release/canary/dist/main.mjs:116861:43)
+2026-11-27T09:41:18.7260878Z     at run2 (file:///home/runner/work/_actions/ptphongkmf/zephyr-release/canary/dist/main.mjs:116894:22)
+2026-11-27T09:41:18.7263802Z     at async main (file:///home/runner/work/_actions/ptphongkmf/zephyr-release/canary/dist/main.mjs:117021:5)
+2026-11-27T09:41:18.7266686Z ##[endgroup]
+2026-11-27T09:41:18.7268294Z 🔹 Zephyr Release Failed 🍃 • version: 0.12.1 • at: 2026-11-27T09:41:18.693Z (took 460ms)
+2026-11-27T09:41:18.7270156Z ✔ No non-critical errors occurred
+2026-11-27T09:41:18.7528097Z Post job cleanup.
+2026-11-27T09:41:18.8390478Z [command]/usr/bin/git version
+2026-11-27T09:41:18.8436044Z git version 2.56.1
+2026-11-27T09:41:18.8482335Z Temporarily overriding HOME='/home/runner/work/_temp/023a2f92-c1d7-4248-9edb-cb91ee206afc' before making global git config changes
+2026-11-27T09:41:18.8485362Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-27T09:41:18.8489271Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/test-throwaway/test-throwaway
+2026-11-27T09:41:18.8527199Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-27T09:41:18.8560079Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-27T09:41:18.8794412Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-27T09:41:18.8814346Z http.https://github.com/.extraheader
+2026-11-27T09:41:18.8824548Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-11-27T09:41:18.8857127Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-27T09:41:18.9112312Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-27T09:41:18.9161301Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-27T09:41:18.9626252Z Cleaning up orphan processes
+2026-11-27T09:41:19.0057476Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

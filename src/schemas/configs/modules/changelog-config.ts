@@ -1,14 +1,6 @@
 import * as v from "@valibot/valibot";
 import { DOCS_EXT_REF_TOKEN } from "../../token.ts";
-import {
-  DEFAULT_CHANGELOG_FILE_HEADER_TEMPLATE,
-  DEFAULT_CHANGELOG_RELEASE_TEMPLATE,
-  DEFAULT_RELEASE_BREAKING_SECTION_ENTRY_TEMPLATE,
-  DEFAULT_RELEASE_HEADER_TEMPLATE,
-  DEFAULT_RELEASE_SECTION_ENTRY_TEMPLATE,
-  DEFAULT_RELEASE_SECTION_HEADING_TEMPLATE,
-  DEFAULT_RELEASE_SECTION_HEADING_TEMPLATE_ALT,
-} from "../../../constants/defaults/string-templates.ts";
+import { SINGLE_REPO_CONFIG_DEFAULTS } from "../../../constants/defaults/config.ts";
 import { trimNonEmptyStringSchema } from "../../string.ts";
 import {
   CommitGroupModes,
@@ -103,41 +95,69 @@ const changelogConfigDesc =
 export const ChangelogConfigSchema = v.pipe(
   v.object({
     writeToFile: v.pipe(
-      v.optional(changelogWriteToFileSchema, true),
+      v.optional(
+        changelogWriteToFileSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.changelog.writeToFile,
+      ),
       v.metadata({
-        description: changelogWriteToFileDesc + "Default: true",
+        description: changelogWriteToFileDesc +
+          `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.changelog.writeToFile}`,
       }),
     ),
     path: v.pipe(
-      v.optional(changelogPathSchema, "CHANGELOG.md"),
+      v.optional(
+        changelogPathSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.changelog.path,
+      ),
       v.metadata({
-        description: changelogPathDesc + 'Default: "CHANGELOG.md"',
+        description: changelogPathDesc +
+          `Default: ${
+            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.changelog.path)
+          }`,
       }),
     ),
 
     commitGroupMode: v.pipe(
-      v.optional(changelogCommitGroupModeSchema, CommitGroupModes.scopeLast),
+      v.optional(
+        changelogCommitGroupModeSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.changelog.commitGroupMode,
+      ),
       v.metadata({
         description: changelogCommitGroupModeDesc +
-          `Default: "${CommitGroupModes.scopeLast}"`,
+          `Default: ${
+            JSON.stringify(
+              SINGLE_REPO_CONFIG_DEFAULTS.changelog.commitGroupMode,
+            )
+          }`,
       }),
     ),
     commitSortOrder: v.pipe(
-      v.optional(changelogCommitSortOrderSchema, CommitSortOrders.alphabetical),
+      v.optional(
+        changelogCommitSortOrderSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.changelog.commitSortOrder,
+      ),
       v.metadata({
         description: changelogCommitSortOrderDesc +
-          `Default: "${CommitSortOrders.alphabetical}"`,
+          `Default: ${
+            JSON.stringify(
+              SINGLE_REPO_CONFIG_DEFAULTS.changelog.commitSortOrder,
+            )
+          }`,
       }),
     ),
 
     fileHeaderTemplate: v.pipe(
       v.optional(
         changelogFileHeaderTemplateSchema,
-        DEFAULT_CHANGELOG_FILE_HEADER_TEMPLATE,
+        SINGLE_REPO_CONFIG_DEFAULTS.changelog.fileHeaderTemplate,
       ),
       v.metadata({
         description: changelogFileHeaderTemplateDesc +
-          `Default: ${JSON.stringify(DEFAULT_CHANGELOG_FILE_HEADER_TEMPLATE)}`,
+          `Default: ${
+            JSON.stringify(
+              SINGLE_REPO_CONFIG_DEFAULTS.changelog.fileHeaderTemplate,
+            )
+          }`,
       }),
     ),
     fileHeaderTemplatePath: v.pipe(
@@ -152,11 +172,15 @@ export const ChangelogConfigSchema = v.pipe(
     fileReleaseTemplate: v.pipe(
       v.optional(
         changelogFileReleaseTemplateSchema,
-        DEFAULT_CHANGELOG_RELEASE_TEMPLATE,
+        SINGLE_REPO_CONFIG_DEFAULTS.changelog.fileReleaseTemplate,
       ),
       v.metadata({
         description: changelogFileReleaseTemplateDesc +
-          `Default: ${JSON.stringify(DEFAULT_CHANGELOG_RELEASE_TEMPLATE)}`,
+          `Default: ${
+            JSON.stringify(
+              SINGLE_REPO_CONFIG_DEFAULTS.changelog.fileReleaseTemplate,
+            )
+          }`,
       }),
     ),
     fileReleaseTemplatePath: v.pipe(
@@ -189,11 +213,15 @@ export const ChangelogConfigSchema = v.pipe(
     releaseHeaderTemplate: v.pipe(
       v.optional(
         changelogReleaseHeaderTemplateSchema,
-        DEFAULT_RELEASE_HEADER_TEMPLATE,
+        SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseHeaderTemplate,
       ),
       v.metadata({
         description: changelogReleaseHeaderTemplateDesc +
-          `Default: ${JSON.stringify(DEFAULT_RELEASE_HEADER_TEMPLATE)}`,
+          `Default: ${
+            JSON.stringify(
+              SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseHeaderTemplate,
+            )
+          }`,
       }),
     ),
     releaseHeaderTemplatePath: v.pipe(
@@ -208,12 +236,15 @@ export const ChangelogConfigSchema = v.pipe(
     releaseSectionHeadingTemplate: v.pipe(
       v.optional(
         changelogReleaseSectionHeadingTemplateSchema,
-        DEFAULT_RELEASE_SECTION_HEADING_TEMPLATE,
+        SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseSectionHeadingTemplate,
       ),
       v.metadata({
         description: changelogReleaseSectionHeadingTemplateDesc +
           `Default: ${
-            JSON.stringify(DEFAULT_RELEASE_SECTION_HEADING_TEMPLATE)
+            JSON.stringify(
+              SINGLE_REPO_CONFIG_DEFAULTS.changelog
+                .releaseSectionHeadingTemplate,
+            )
           }`,
       }),
     ),
@@ -229,11 +260,15 @@ export const ChangelogConfigSchema = v.pipe(
     releaseSectionEntryTemplate: v.pipe(
       v.optional(
         changelogReleaseSectionEntryTemplateSchema,
-        DEFAULT_RELEASE_SECTION_ENTRY_TEMPLATE,
+        SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseSectionEntryTemplate,
       ),
       v.metadata({
         description: changelogReleaseSectionEntryTemplateDesc +
-          `Default: ${JSON.stringify(DEFAULT_RELEASE_SECTION_ENTRY_TEMPLATE)}`,
+          `Default: ${
+            JSON.stringify(
+              SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseSectionEntryTemplate,
+            )
+          }`,
       }),
     ),
     releaseSectionEntryTemplatePath: v.pipe(
@@ -248,22 +283,31 @@ export const ChangelogConfigSchema = v.pipe(
     releaseBreakingSectionHeading: v.pipe(
       v.optional(
         changelogReleaseBreakingSectionHeadingSchema,
-        "### ⚠ BREAKING CHANGES",
+        SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseBreakingSectionHeading,
       ),
       v.metadata({
         description: changelogReleaseBreakingSectionHeadingDesc +
-          'Default: "### ⚠ BREAKING CHANGES"',
+          `Default: ${
+            JSON.stringify(
+              SINGLE_REPO_CONFIG_DEFAULTS.changelog
+                .releaseBreakingSectionHeading,
+            )
+          }`,
       }),
     ),
     releaseBreakingSectionEntryTemplate: v.pipe(
       v.optional(
         changelogReleaseBreakingSectionEntryTemplateSchema,
-        DEFAULT_RELEASE_BREAKING_SECTION_ENTRY_TEMPLATE,
+        SINGLE_REPO_CONFIG_DEFAULTS.changelog
+          .releaseBreakingSectionEntryTemplate,
       ),
       v.metadata({
         description: changelogReleaseBreakingSectionEntryTemplateDesc +
           `Default: ${
-            JSON.stringify(DEFAULT_RELEASE_BREAKING_SECTION_ENTRY_TEMPLATE)
+            JSON.stringify(
+              SINGLE_REPO_CONFIG_DEFAULTS.changelog
+                .releaseBreakingSectionEntryTemplate,
+            )
           }`,
       }),
     ),
@@ -331,12 +375,15 @@ export const ChangelogConfigSchema = v.pipe(
     releaseSectionHeadingTemplateAlt: v.pipe(
       v.optional(
         changelogReleaseSectionHeadingTemplateAltSchema,
-        DEFAULT_RELEASE_SECTION_HEADING_TEMPLATE_ALT,
+        SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseSectionHeadingTemplateAlt,
       ),
       v.metadata({
         description: changelogReleaseSectionHeadingTemplateAltDesc +
           `Default: ${
-            JSON.stringify(DEFAULT_RELEASE_SECTION_HEADING_TEMPLATE_ALT)
+            JSON.stringify(
+              SINGLE_REPO_CONFIG_DEFAULTS.changelog
+                .releaseSectionHeadingTemplateAlt,
+            )
           }`,
       }),
     ),

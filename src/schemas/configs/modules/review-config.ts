@@ -2,13 +2,9 @@ import * as v from "@valibot/valibot";
 import { DOCS_EXT_REF_TOKEN } from "../../token.ts";
 import { trimNonEmptyStringSchema } from "../../string.ts";
 import {
-  DEFAULT_MEMBER_BODY_TEMPLATE,
-  DEFAULT_PROPOSAL_BODY_TEMPLATE,
-  DEFAULT_PROPOSAL_FOOTER_TEMPLATE,
-  DEFAULT_PROPOSAL_HEADER_TEMPLATE,
-  DEFAULT_PROPOSAL_TITLE_TEMPLATE,
-  DEFAULT_WORKING_BRANCH_NAME_TEMPLATE,
-} from "../../../constants/defaults/string-templates.ts";
+  MONOREPO_CONFIG_DEFAULTS,
+  SINGLE_REPO_CONFIG_DEFAULTS,
+} from "../../../constants/defaults/config.ts";
 import { ReviewLabelsSchema } from "./components/review-labels.ts";
 
 const reviewBodyTemplateSchema = v.string();
@@ -23,34 +19,43 @@ const reviewConfigDesc =
 export const ReviewConfigSchema = v.pipe(
   v.object({
     draft: v.pipe(
-      v.optional(v.boolean(), false),
+      v.optional(v.boolean(), SINGLE_REPO_CONFIG_DEFAULTS.review.draft),
       v.metadata({
         description:
-          "If enabled, the proposal will be created as draft.\nDefault: false",
+          `If enabled, the proposal will be created as draft.\nDefault: ${SINGLE_REPO_CONFIG_DEFAULTS.review.draft}`,
       }),
     ),
 
     workingBranchNameTemplate: v.pipe(
       v.optional(
         trimNonEmptyStringSchema,
-        DEFAULT_WORKING_BRANCH_NAME_TEMPLATE,
+        SINGLE_REPO_CONFIG_DEFAULTS.review.workingBranchNameTemplate,
       ),
       v.metadata({
         description:
           "String template for branch name that Zephyr Release will use.\n" +
           "Allowed patterns to use are: fixed base string patterns.\n" +
           "Note: This value is immutable at runtime and cannot be changed via stdout config override.\n" +
-          `Default: ${JSON.stringify(DEFAULT_WORKING_BRANCH_NAME_TEMPLATE)}`,
+          `Default: ${
+            JSON.stringify(
+              SINGLE_REPO_CONFIG_DEFAULTS.review.workingBranchNameTemplate,
+            )
+          }`,
       }),
     ),
 
     titleTemplate: v.pipe(
-      v.optional(trimNonEmptyStringSchema, DEFAULT_PROPOSAL_TITLE_TEMPLATE),
+      v.optional(
+        trimNonEmptyStringSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.review.titleTemplate,
+      ),
       v.metadata({
         description:
           "String template for proposal title, using with string patterns like {{ nextVersion }}.\n" +
           "Allowed patterns to use are: all fixed and dynamic string patterns.\n" +
-          `Default: ${JSON.stringify(DEFAULT_PROPOSAL_TITLE_TEMPLATE)}`,
+          `Default: ${
+            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.review.titleTemplate)
+          }`,
       }),
     ),
     titleTemplatePath: v.pipe(
@@ -63,12 +68,17 @@ export const ReviewConfigSchema = v.pipe(
       }),
     ),
     headerTemplate: v.pipe(
-      v.optional(v.string(), DEFAULT_PROPOSAL_HEADER_TEMPLATE),
+      v.optional(
+        v.string(),
+        SINGLE_REPO_CONFIG_DEFAULTS.review.headerTemplate,
+      ),
       v.metadata({
         description:
           "String template for proposal header, using with string patterns like {{ nextVersion }}.\n" +
           "Allowed patterns to use are: all fixed and dynamic string patterns.\n" +
-          `Default: ${JSON.stringify(DEFAULT_PROPOSAL_HEADER_TEMPLATE)}`,
+          `Default: ${
+            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.review.headerTemplate)
+          }`,
       }),
     ),
     headerTemplatePath: v.pipe(
@@ -81,10 +91,15 @@ export const ReviewConfigSchema = v.pipe(
       }),
     ),
     bodyTemplate: v.pipe(
-      v.optional(reviewBodyTemplateSchema, DEFAULT_PROPOSAL_BODY_TEMPLATE),
+      v.optional(
+        reviewBodyTemplateSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.review.bodyTemplate,
+      ),
       v.metadata({
         description: reviewBodyTemplateDesc +
-          `Default: ${JSON.stringify(DEFAULT_PROPOSAL_BODY_TEMPLATE)}`,
+          `Default: ${
+            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.review.bodyTemplate)
+          }`,
       }),
     ),
     bodyTemplatePath: v.pipe(
@@ -97,12 +112,17 @@ export const ReviewConfigSchema = v.pipe(
       }),
     ),
     footerTemplate: v.pipe(
-      v.optional(v.string(), DEFAULT_PROPOSAL_FOOTER_TEMPLATE),
+      v.optional(
+        v.string(),
+        SINGLE_REPO_CONFIG_DEFAULTS.review.footerTemplate,
+      ),
       v.metadata({
         description:
           "String template for proposal footer, using with string patterns.\n" +
           "Allowed patterns to use are: all fixed and dynamic string patterns.\n" +
-          `Default: ${JSON.stringify(DEFAULT_PROPOSAL_FOOTER_TEMPLATE)}`,
+          `Default: ${
+            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.review.footerTemplate)
+          }`,
       }),
     ),
     footerTemplatePath: v.pipe(
@@ -116,7 +136,7 @@ export const ReviewConfigSchema = v.pipe(
     ),
 
     labels: v.pipe(
-      v.optional(ReviewLabelsSchema, {}),
+      v.optional(ReviewLabelsSchema, SINGLE_REPO_CONFIG_DEFAULTS.review.labels),
       v.metadata({
         description:
           "Labels to attach and remove from proposals on different stages.",
@@ -193,13 +213,18 @@ export const ReviewConfigWorkspaceMemberSchema = v.pipe(
       ),
 
       memberBodyTemplate: v.pipe(
-        v.optional(v.string(), DEFAULT_MEMBER_BODY_TEMPLATE),
+        v.optional(
+          v.string(),
+          MONOREPO_CONFIG_DEFAULTS.review.memberBodyTemplate,
+        ),
         v.metadata({
           description:
             "String template for the per-workspace section body in the release proposal body.\n" +
             "Wrapped in per-workspace markers and extracted on publish as the GitHub Release content.\n" +
             "Allowed patterns: all fixed and dynamic string patterns for this workspace.\n" +
-            `Default: ${JSON.stringify(DEFAULT_MEMBER_BODY_TEMPLATE)}`,
+            `Default: ${
+              JSON.stringify(MONOREPO_CONFIG_DEFAULTS.review.memberBodyTemplate)
+            }`,
         }),
       ),
       memberBodyTemplatePath: v.pipe(

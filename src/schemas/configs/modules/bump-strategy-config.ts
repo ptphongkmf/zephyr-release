@@ -7,11 +7,7 @@ import {
   BumpRuleExtensionWorkspaceMemberSchema,
   BumpRuleExtensionSchema,
 } from "./components/bump-rule-extension.ts";
-import {
-  DEFAULT_MAJOR_BUMP_STRATEGY,
-  DEFAULT_MINOR_BUMP_STRATEGY,
-  DEFAULT_PATCH_BUMP_STRATEGY,
-} from "../../../constants/defaults/bump-strategy.ts";
+import { SINGLE_REPO_CONFIG_DEFAULTS } from "../../../constants/defaults/config.ts";
 import { transformObjKeyToKebabCase } from "../../../utils/transformers/object.ts";
 
 const treatMajorAsMinorPreStableSchema = v.boolean();
@@ -36,25 +32,38 @@ const bumpStrategyConfigDesc =
 export const BumpStrategyConfigSchema = v.pipe(
   v.object({
     treatMajorAsMinorPreStable: v.pipe(
-      v.optional(treatMajorAsMinorPreStableSchema, true),
+      v.optional(
+        treatMajorAsMinorPreStableSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.treatMajorAsMinorPreStable,
+      ),
       v.metadata({
-        description: treatMajorAsMinorPreStableDesc + "Default: true",
+        description: treatMajorAsMinorPreStableDesc +
+          `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.treatMajorAsMinorPreStable}`,
       }),
     ),
     treatMinorAsPatchPreStable: v.pipe(
-      v.optional(treatMinorAsPatchPreStableSchema, true),
+      v.optional(
+        treatMinorAsPatchPreStableSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.treatMinorAsPatchPreStable,
+      ),
       v.metadata({
-        description: treatMinorAsPatchPreStableDesc + "Default: true",
+        description: treatMinorAsPatchPreStableDesc +
+          `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.treatMinorAsPatchPreStable}`,
       }),
     ),
 
     major: v.pipe(
-      v.optional(BumpRuleCoreSchema, DEFAULT_MAJOR_BUMP_STRATEGY),
+      v.optional(
+        BumpRuleCoreSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.major,
+      ),
       v.metadata({
         description: majorVersionDesc +
           `Default: ${
             JSON.stringify(
-              transformObjKeyToKebabCase(DEFAULT_MAJOR_BUMP_STRATEGY),
+              transformObjKeyToKebabCase(
+                SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.major,
+              ),
               null,
               2,
             )
@@ -62,12 +71,17 @@ export const BumpStrategyConfigSchema = v.pipe(
       }),
     ),
     minor: v.pipe(
-      v.optional(BumpRuleCoreSchema, DEFAULT_MINOR_BUMP_STRATEGY),
+      v.optional(
+        BumpRuleCoreSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.minor,
+      ),
       v.metadata({
         description: minorVersionDesc +
           `Default: ${
             JSON.stringify(
-              transformObjKeyToKebabCase(DEFAULT_MINOR_BUMP_STRATEGY),
+              transformObjKeyToKebabCase(
+                SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.minor,
+              ),
               null,
               2,
             )
@@ -75,12 +89,17 @@ export const BumpStrategyConfigSchema = v.pipe(
       }),
     ),
     patch: v.pipe(
-      v.optional(BumpRuleCoreSchema, DEFAULT_PATCH_BUMP_STRATEGY),
+      v.optional(
+        BumpRuleCoreSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.patch,
+      ),
       v.metadata({
         description: patchVersionDesc +
           `Default: ${
             JSON.stringify(
-              transformObjKeyToKebabCase(DEFAULT_PATCH_BUMP_STRATEGY),
+              transformObjKeyToKebabCase(
+                SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.patch,
+              ),
               null,
               2,
             )
@@ -89,13 +108,19 @@ export const BumpStrategyConfigSchema = v.pipe(
     ),
 
     prerelease: v.pipe(
-      v.optional(BumpRuleExtensionSchema, {}),
+      v.optional(
+        BumpRuleExtensionSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.prerelease,
+      ),
       v.metadata({
         description: prereleaseVersionDesc,
       }),
     ),
     build: v.pipe(
-      v.optional(BumpRuleExtensionSchema, {}),
+      v.optional(
+        BumpRuleExtensionSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.build,
+      ),
       v.metadata({
         description: buildMetadataDesc,
       }),

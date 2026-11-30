@@ -2,10 +2,9 @@ import * as v from "@valibot/valibot";
 import { DOCS_EXT_REF_TOKEN } from "../../token.ts";
 import { trimNonEmptyStringSchema } from "../../string.ts";
 import {
-  DEFAULT_TAG_MESSAGE_TEMPLATE,
-  DEFAULT_TAG_NAME_TEMPLATE,
-  DEFAULT_WORKSPACE_TAG_NAME_TEMPLATE,
-} from "../../../constants/defaults/string-templates.ts";
+  MONOREPO_CONFIG_DEFAULTS,
+  SINGLE_REPO_CONFIG_DEFAULTS,
+} from "../../../constants/defaults/config.ts";
 import { TagTypeOptions } from "../../../constants/release-tag-options.ts";
 import { TaggerSchema } from "./components/tagger.ts";
 
@@ -36,17 +35,25 @@ const tagConfigDesc = "Configuration specific to tags.";
 export const TagConfigSchema = v.pipe(
   v.object({
     createTag: v.pipe(
-      v.optional(createTagSchema, true),
+      v.optional(createTagSchema, SINGLE_REPO_CONFIG_DEFAULTS.tag.createTag),
       v.metadata({
-        description: createTagDesc + "Default: true",
+        description: createTagDesc +
+          `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.tag.createTag}`,
       }),
     ),
 
+    // No Valibot default here so an omitted root `tag.nameTemplate` stays
+    // undefined in ConfigOutput, allowing workspace-resolver.ts to apply the
+    // mode-specific default (SINGLE_REPO_CONFIG_DEFAULTS vs MONOREPO_CONFIG_DEFAULTS).
     nameTemplate: v.pipe(
-      v.optional(nameTemplateSchema, DEFAULT_TAG_NAME_TEMPLATE),
+      v.optional(nameTemplateSchema),
       v.metadata({
         description: nameTemplateDesc +
-          `Default: ${JSON.stringify(DEFAULT_TAG_NAME_TEMPLATE)}`,
+          `Default: ${
+            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.tag.nameTemplate)
+          } (single-repo) or ${
+            JSON.stringify(MONOREPO_CONFIG_DEFAULTS.tag.nameTemplate)
+          } (monorepo)`,
       }),
     ),
     matchPatterns: v.pipe(
@@ -72,18 +79,23 @@ export const TagConfigSchema = v.pipe(
     ),
 
     type: v.pipe(
-      v.optional(tagTypeSchema, TagTypeOptions.lightweight),
+      v.optional(tagTypeSchema, SINGLE_REPO_CONFIG_DEFAULTS.tag.type),
       v.metadata({
         description: tagTypeDesc +
-          `Default: ${JSON.stringify(TagTypeOptions.lightweight)}`,
+          `Default: ${JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.tag.type)}`,
       }),
     ),
 
     messageTemplate: v.pipe(
-      v.optional(messageTemplateSchema, DEFAULT_TAG_MESSAGE_TEMPLATE),
+      v.optional(
+        messageTemplateSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.tag.messageTemplate,
+      ),
       v.metadata({
         description: messageTemplateDesc +
-          `Default: ${JSON.stringify(DEFAULT_TAG_MESSAGE_TEMPLATE)}`,
+          `Default: ${
+            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.tag.messageTemplate)
+          }`,
       }),
     ),
     messageTemplatePath: v.pipe(
@@ -126,7 +138,9 @@ export const TagConfigWorkspaceMemberSchema = v.pipe(
         v.optional(nameTemplateSchema),
         v.metadata({
           description: nameTemplateDesc +
-            `Default: ${DEFAULT_WORKSPACE_TAG_NAME_TEMPLATE}`,
+            `Default: inherit from root, or ${
+              JSON.stringify(MONOREPO_CONFIG_DEFAULTS.tag.nameTemplate)
+            } if not set at root`,
         }),
       ),
       matchPatterns: v.optional(
@@ -160,4 +174,13 @@ export const TagConfigWorkspaceMemberSchema = v.pipe(
   }),
 );
 
-export type TagConfigResolvedOutput = TagConfigOutput;
+export const TagConfigResolvedSchema = v.object(
+  {
+    ...TagConfigSchema.entries,
+    nameTemplate: nameTemplateSchema,
+  } satisfies Record<keyof TagConfigOutput, unknown>,
+);
+
+export type TagConfigResolvedOutput = v.InferOutput<
+  typeof TagConfigResolvedSchema
+>;

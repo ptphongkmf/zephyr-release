@@ -37,8 +37,7 @@ export async function run(provider: PlatformProvider) {
   logger.stepFinish("Finished: Resolve config from file and override");
 
   // Resolve workspaces //
-  const workspaces = resolveWorkspaces(configResult.config);
-  const isMonorepoMode = configResult.config.workspace !== undefined;
+  const workspacesResult = resolveWorkspaces(configResult.config);
 
   // Init Run Settings //
   let runSettings: OperationRunSettings = {
@@ -46,8 +45,8 @@ export async function run(provider: PlatformProvider) {
     inputs: inputsResult.inputs,
     rawConfig: configResult.rawConfig,
     config: configResult.config,
-    isMonorepoMode,
-    workspaces,
+    isMonorepoMode: workspacesResult.isMonorepoMode,
+    workspaces: workspacesResult.workspaces,
   };
 
   let bootstrapData: BootstrapResult | undefined;
@@ -58,7 +57,7 @@ export async function run(provider: PlatformProvider) {
       provider,
       runSettings.config,
       runSettings.inputs,
-      isMonorepoMode,
+      runSettings.isMonorepoMode,
     );
 
     logger.debugStepStart("Starting: Export base operation variables");

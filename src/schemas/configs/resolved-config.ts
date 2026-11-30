@@ -4,6 +4,7 @@ import {
   WorkspaceMemberConfigSchema,
 } from "./workspace-member-config.ts";
 import { ReviewConfigResolvedSchema } from "./modules/review-config.ts";
+import { TagConfigResolvedSchema } from "./modules/tag-config.ts";
 import { type BaseConfigOutput, BaseConfigSchema } from "./base-config.ts";
 
 export const ResolvedConfigSchema = v.pipe(
@@ -14,6 +15,8 @@ export const ResolvedConfigSchema = v.pipe(
       title: WorkspaceMemberConfigSchema.entries.title,
 
       review: v.optional(ReviewConfigResolvedSchema, {}),
+
+      tag: TagConfigResolvedSchema,
     } satisfies Record<
       keyof BaseConfigOutput | keyof WorkspaceMemberConfigOutput,
       unknown

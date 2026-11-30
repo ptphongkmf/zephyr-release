@@ -2,6 +2,7 @@ import * as v from "@valibot/valibot";
 import { DOCS_EXT_REF_TOKEN } from "../../../token.ts";
 import { CommandSchema } from "./command.ts";
 import { ConfigFileFormatsWithAuto } from "../../../../constants/file-formats.ts";
+import { SINGLE_REPO_CONFIG_DEFAULTS } from "../../../../constants/defaults/config.ts";
 
 const commandHookCommandsSchema = v.pipe(
   v.optional(
@@ -46,22 +47,37 @@ const commandHooksDesc =
 
 export const CommandHooksSchema = v.object({
   timeout: v.pipe(
-    v.optional(commandHookTimeoutSchema, 60 * 1000),
+    v.optional(
+      commandHookTimeoutSchema,
+      SINGLE_REPO_CONFIG_DEFAULTS.commandHooks.timeout,
+    ),
     v.metadata({
-      description: commandHookTimeoutDesc + "Default: 60000 (1 min)",
+      description: commandHookTimeoutDesc +
+        `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.commandHooks.timeout} (1 min)`,
     }),
   ),
   continueOnError: v.pipe(
-    v.optional(commandHookContinueOnErrorSchema, false),
+    v.optional(
+      commandHookContinueOnErrorSchema,
+      SINGLE_REPO_CONFIG_DEFAULTS.commandHooks.continueOnError,
+    ),
     v.metadata({
-      description: commandHookContinueOnErrorDesc + "Default: false",
+      description: commandHookContinueOnErrorDesc +
+        `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.commandHooks.continueOnError}`,
     }),
   ),
   stdoutOverrideFormat: v.pipe(
-    v.optional(commandHookStdoutOverrideFormatSchema, "auto"),
+    v.optional(
+      commandHookStdoutOverrideFormatSchema,
+      SINGLE_REPO_CONFIG_DEFAULTS.commandHooks.stdoutOverrideFormat,
+    ),
     v.metadata({
       description: commandHookStdoutOverrideFormatDesc +
-        'Default: "auto"',
+        `Default: ${
+          JSON.stringify(
+            SINGLE_REPO_CONFIG_DEFAULTS.commandHooks.stdoutOverrideFormat,
+          )
+        }`,
     }),
   ),
 
