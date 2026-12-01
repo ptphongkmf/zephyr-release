@@ -253,7 +253,7 @@ If enabled, the proposal will be created as draft.
 #### review > working-branch-name-template (Optional)
 
 Type: `string`\
-Default: [`DEFAULT_WORKING_BRANCH_NAME_TEMPLATE`](../src/constants/defaults/string-templates.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.review.workingBranchNameTemplate`](../src/constants/defaults/config.ts)
 
 String template for branch name that Zephyr Release will use.\
 Allowed patterns to use are: fixed base string patterns.
@@ -265,7 +265,7 @@ Allowed patterns to use are: fixed base string patterns.
 #### review > title-template (Optional)
 
 Type: `string`\
-Default: [`DEFAULT_PROPOSAL_TITLE_TEMPLATE`](../src/constants/defaults/string-templates.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.review.titleTemplate`](../src/constants/defaults/config.ts)
 
 String template for proposal title, using with string patterns like `{{ releases | format_release_tags }}`.\
 Allowed patterns to use are: [all fixed and dynamic string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -284,7 +284,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### review > header-template (Optional)
 
 Type: `string`\
-Default: [`DEFAULT_PROPOSAL_HEADER_TEMPLATE`](../src/constants/defaults/string-templates.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.review.headerTemplate`](../src/constants/defaults/config.ts)
 
 String template for proposal header, using with string patterns like `{{ nextVersion }}`.\
 Allowed patterns to use are: [all fixed and dynamic string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -303,7 +303,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### review > body-template (Optional)
 
 Type: `string`\
-Default: [`DEFAULT_PROPOSAL_BODY_TEMPLATE`](../src/constants/defaults/string-templates.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.review.bodyTemplate`](../src/constants/defaults/config.ts)
 
 String template for proposal body, using with string patterns like `{{ releases | format_proposal_body }}`.\
 Allowed patterns to use are: [all fixed and dynamic string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -322,7 +322,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### review > footer-template (Optional)
 
 Type: `string`\
-Default: [`DEFAULT_PROPOSAL_FOOTER_TEMPLATE`](../src/constants/defaults/string-templates.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.review.footerTemplate`](../src/constants/defaults/config.ts)
 
 String template for proposal footer, using with string patterns.\
 Allowed patterns to use are: [all fixed and dynamic string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -502,6 +502,9 @@ The **primary file** serves as the main source of truth for the project's versio
 When reading or bumping versions, the action uses the primary file's version to determine the current and next version.\
 Other version files (if any) are then synchronized to match the primary version.
 
+> [!NOTE]
+> Required at root in single-repo mode (when `workspace` is not set). Disallowed at root in monorepo mode; define `version-files` inside each workspace member instead.
+
 [⬆ Back to top](#table-of-content)
 
 #### version-files > path (Required)
@@ -550,7 +553,7 @@ Marks this file as the primary source of truth for the current version.
 ### commit-types (Optional)
 
 Type: `array of objects`\
-Default: [`DEFAULT_COMMIT_TYPES`](../src/constants/defaults/commit.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.commitTypes`](../src/constants/defaults/config.ts)
 
 **Properties:** [`type`](#commit-types--type-required), [`section`](#commit-types--section-optional), [`section-alt`](#commit-types--section-alt-optional), [`hidden`](#commit-types--hidden-optional)
 
@@ -667,7 +670,7 @@ Treats minor changes as patch version bumps in pre-1.0 (0.x.x) releases.
 #### bump-strategy > major (Optional)
 
 Type: `object`\
-Default: [`DEFAULT_MAJOR_BUMP_STRATEGY`](../src/constants/defaults/bump-strategy.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.major`](../src/constants/defaults/config.ts)
 
 Strategy for major version bumps (x.0.0).
 
@@ -705,7 +708,7 @@ Note: In JSON/JSONC files you can use `"Infinity"` or `"infinity"`; in JSON5 you
 #### bump-strategy > minor (Optional)
 
 Type: `object`\
-Default: [`DEFAULT_MINOR_BUMP_STRATEGY`](../src/constants/defaults/bump-strategy.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.minor`](../src/constants/defaults/config.ts)
 
 Strategy for minor version bumps (0.x.0).
 
@@ -724,7 +727,7 @@ Same as [`bump-strategy > major`](#bump-strategy--major-optional).
 #### bump-strategy > patch (Optional)
 
 Type: `object`\
-Default: [`DEFAULT_PATCH_BUMP_STRATEGY`](../src/constants/defaults/bump-strategy.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.patch`](../src/constants/defaults/config.ts)
 
 Strategy for patch version bumps (0.0.x).
 
@@ -869,7 +872,7 @@ Defines the sorting algorithm used to order the commits (and their groups, if a 
 #### changelog > file-header-template (Optional)
 
 Type: `string`\
-Default: [`DEFAULT_CHANGELOG_FILE_HEADER_TEMPLATE`](../src/constants/defaults/string-templates.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.changelog.fileHeaderTemplate`](../src/constants/defaults/config.ts)
 
 String template for changelog file header, using with string patterns like `{{ nextVersion }}`. Placed above any changelog content.\
 Allowed patterns to use are: [all string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -889,7 +892,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### changelog > file-release-template (Optional)
 
 Type: `string`\
-Default: [`DEFAULT_CHANGELOG_RELEASE_TEMPLATE`](../src/constants/defaults/string-templates.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.changelog.fileReleaseTemplate`](../src/constants/defaults/config.ts)
 
 String template for the individual release block inserted into the changelog file.\
 To use your alternative configuration, set this to `"{{ changelogReleaseAlt }}"`.
@@ -948,7 +951,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### changelog > release-section-heading-template (Optional)
 
 Type: `string`\
-Default: [`DEFAULT_RELEASE_SECTION_HEADING_TEMPLATE`](../src/constants/defaults/string-templates.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseSectionHeadingTemplate`](../src/constants/defaults/config.ts)
 
 String template for heading of a changelog release section, using with string patterns like `{{ section }}`.\
 Allowed patterns to use are: [all string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -973,7 +976,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### changelog > release-section-entry-template (Optional)
 
 Type: `string`\
-Default: [`DEFAULT_RELEASE_SECTION_ENTRY_TEMPLATE`](../src/constants/defaults/string-templates.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseSectionEntryTemplate`](../src/constants/defaults/config.ts)
 
 String template for each entries in the changelog release sections.\
 Allowed patterns to use are: [all string patterns](./string-templates-and-patterns.md#available-string-patterns) and [dynamic patterns](./string-templates-and-patterns.md#dynamic-string-patterns).
@@ -1020,7 +1023,7 @@ Heading of a changelog release BREAKING section.
 #### changelog > release-breaking-section-entry-template (Optional)
 
 Type: `string`\
-Default: [`DEFAULT_RELEASE_BREAKING_SECTION_ENTRY_TEMPLATE`](../src/constants/defaults/string-templates.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseBreakingSectionEntryTemplate`](../src/constants/defaults/config.ts)
 
 Basically the same as `release-section-entry-template`, but for breaking changes specifically. If not provided, falls back to `release-section-entry-template`.\
 Allowed patterns to use are: [all string patterns](./string-templates-and-patterns.md#available-string-patterns) and [dynamic patterns](./string-templates-and-patterns.md#dynamic-string-patterns).
@@ -1095,7 +1098,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### changelog > release-section-heading-template-alt (Optional)
 
 Type: `string`\
-Default: [`DEFAULT_RELEASE_SECTION_HEADING_TEMPLATE_ALT`](../src/constants/defaults/string-templates.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseSectionHeadingTemplateAlt`](../src/constants/defaults/config.ts)
 
 String template for alternative heading of a changelog release section. Allowed string patterns and special dynamic patterns are the same as [`release-section-heading-template`](#changelog--release-section-heading-template-optional).
 
@@ -1213,7 +1216,7 @@ To include all changes, you can use a glob pattern such as `"**/*"`.
 #### commit > header-template (Optional)
 
 Type: `string`\
-Default: [`DEFAULT_COMMIT_HEADER_TEMPLATE`](../src/constants/defaults/string-templates.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.commit.headerTemplate`](../src/constants/defaults/config.ts)
 
 String template for commit header, using with string patterns like `{{ releases | format_release_tags }}`. You can optionally include a CI skip token here (or body/footer) to prevent downstream pipeline runs (e.g., `[skip ci]` or `[ci skip]` for GitHub, GitLab, and Bitbucket).\
 Allowed patterns to use are: [all fixed and dynamic string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -1289,9 +1292,9 @@ Enable/disable tag creation. If disabled, create release note will also be skipp
 #### tag > name-template (Optional)
 
 Type: `string`\
-Default: [`DEFAULT_TAG_NAME_TEMPLATE`](../src/constants/defaults/string-templates.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.tag.nameTemplate`](../src/constants/defaults/config.ts) (single-repo) or [`MONOREPO_CONFIG_DEFAULTS.tag.nameTemplate`](../src/constants/defaults/config.ts) (monorepo)
 
-String template for tag name, using with string patterns like `{{ nextVersion }}`. Available in [string templates](./string-templates-and-patterns.md) as `{{ tagName }}`.\
+String template for tag name, using with string patterns like `{{ nextVersion }}`. Available in [string templates](./string-templates-and-patterns.md) as `{{ tagName }}`. Also used to auto-derive a match pattern for finding existing release tags.\
 Allowed patterns to use in template are: [all string patterns](./string-templates-and-patterns.md#available-string-patterns) (except `{{ tagName }}` itself).
 
 [⬆ Back to top](#table-of-content)
@@ -1331,7 +1334,7 @@ Furthermore, if you are using temporary or shared cloud runners, you should alwa
 #### tag > message-template (Optional)
 
 Type: `string`\
-Default: [`DEFAULT_TAG_MESSAGE_TEMPLATE`](../src/constants/defaults/string-templates.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.tag.messageTemplate`](../src/constants/defaults/config.ts)
 
 String template for the Git annotated or signed tag message.\
 Allowed patterns to use are: [all string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -1433,7 +1436,7 @@ If enabled, the release will be set as the latest release.
 #### release > title-template (Optional)
 
 Type: `string`\
-Default: [`DEFAULT_RELEASE_TITLE_TEMPLATE`](../src/constants/defaults/string-templates.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.release.titleTemplate`](../src/constants/defaults/config.ts)
 
 String template for release note title, using with string patterns like `{{ tagName }}`.\
 Allowed patterns to use are: [all string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -1472,7 +1475,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### release > body-template (Optional)
 
 Type: `string`\
-Default: [`DEFAULT_RELEASE_BODY_TEMPLATE`](../src/constants/defaults/string-templates.ts)
+Default: [`SINGLE_REPO_CONFIG_DEFAULTS.release.bodyTemplate`](../src/constants/defaults/config.ts)
 
 String template for release note body, using with string patterns like `{{ changelogRelease }}`.\
 Allowed patterns to use are: [all string patterns](./string-templates-and-patterns.md#available-string-patterns).

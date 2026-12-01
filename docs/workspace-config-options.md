@@ -14,7 +14,6 @@ For example, if the root config defines 5 commit types and a workspace defines 2
 
 ```json
 {
-  "version-files": [{ "path": "package.json", "selector": "$.version" }],
   "tag": {
     "name-template": "v{{nextVersion}}"
   },
@@ -159,7 +158,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### review > member-body-template (Optional)
 
 Type: `string`\
-Default: `{{ changelogRelease }}`
+Default: [`MONOREPO_CONFIG_DEFAULTS.review.memberBodyTemplate`](../src/constants/defaults/config.ts) (`"{{ changelogRelease }}"`)
 
 String template for the per-workspace section body in the release proposal body.\
 Wrapped in per-workspace markers and **extracted on publish** as the GitHub Release content.\
@@ -286,7 +285,7 @@ Override tag creation behavior for this workspace. See [config-options.md > tag]
 #### tag > name-template (Optional)
 
 Type: `string`\
-Default: `{{ name }}-v{{ nextVersion }}`
+Default: `inherit from root`, or [`MONOREPO_CONFIG_DEFAULTS.tag.nameTemplate`](../src/constants/defaults/config.ts) (`"{{ name }}-v{{ nextVersion }}"`) if not set at root
 
 Override the tag name template for this workspace. See [config-options.md > tag > name-template](./config-options.md#tag--name-template-optional).
 

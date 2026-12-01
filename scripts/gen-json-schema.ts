@@ -55,7 +55,6 @@ const configSchema = toJsonSchema(ConfigSchema, {
           else: { properties: { versionFiles: false } },
         };
       }
-
       if (ctx.valibotAction.message === ROOT_VERSION_FILES_FORBIDDEN_MSG) {
         return ctx.jsonSchema;
       }

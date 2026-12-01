@@ -1,9 +1,6 @@
 import * as v from "@valibot/valibot";
 import { DOCS_EXT_REF_TOKEN } from "../../token.ts";
-import {
-  DEFAULT_RELEASE_BODY_TEMPLATE,
-  DEFAULT_RELEASE_TITLE_TEMPLATE,
-} from "../../../constants/defaults/string-templates.ts";
+import { SINGLE_REPO_CONFIG_DEFAULTS } from "../../../constants/defaults/config.ts";
 import { trimNonEmptyStringSchema } from "../../string.ts";
 
 const releaseCreateReleaseSchema = v.boolean();
@@ -36,35 +33,56 @@ const releaseConfigDesc = "Configuration specific to releases.";
 export const ReleaseConfigSchema = v.pipe(
   v.object({
     createRelease: v.pipe(
-      v.optional(releaseCreateReleaseSchema, true),
+      v.optional(
+        releaseCreateReleaseSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.release.createRelease,
+      ),
       v.metadata({
-        description: releaseCreateReleaseDesc + "Default: true",
+        description: releaseCreateReleaseDesc +
+          `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.release.createRelease}`,
       }),
     ),
     prerelease: v.pipe(
-      v.optional(releasePrereleaseSchema, false),
+      v.optional(
+        releasePrereleaseSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.release.prerelease,
+      ),
       v.metadata({
-        description: releasePrereleaseDesc + "Default: false",
+        description: releasePrereleaseDesc +
+          `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.release.prerelease}`,
       }),
     ),
     draft: v.pipe(
-      v.optional(releaseDraftSchema, false),
+      v.optional(
+        releaseDraftSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.release.draft,
+      ),
       v.metadata({
-        description: releaseDraftDesc + "Default: false",
+        description: releaseDraftDesc +
+          `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.release.draft}`,
       }),
     ),
     setLatest: v.pipe(
-      v.optional(releaseSetLatestSchema, true),
+      v.optional(
+        releaseSetLatestSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.release.setLatest,
+      ),
       v.metadata({
-        description: releaseSetLatestDesc + "Default: true",
+        description: releaseSetLatestDesc +
+          `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.release.setLatest}`,
       }),
     ),
 
     titleTemplate: v.pipe(
-      v.optional(releaseTitleTemplateSchema, DEFAULT_RELEASE_TITLE_TEMPLATE),
+      v.optional(
+        releaseTitleTemplateSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.release.titleTemplate,
+      ),
       v.metadata({
         description: releaseTitleTemplateDesc +
-          `Default: ${JSON.stringify(DEFAULT_RELEASE_TITLE_TEMPLATE)}`,
+          `Default: ${
+            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.release.titleTemplate)
+          }`,
       }),
     ),
     titleTemplatePath: v.pipe(
@@ -94,10 +112,15 @@ export const ReleaseConfigSchema = v.pipe(
       }),
     ),
     bodyTemplate: v.pipe(
-      v.optional(releaseBodyTemplateSchema, DEFAULT_RELEASE_BODY_TEMPLATE),
+      v.optional(
+        releaseBodyTemplateSchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.release.bodyTemplate,
+      ),
       v.metadata({
         description: releaseBodyTemplateDesc +
-          `Default: ${JSON.stringify(DEFAULT_RELEASE_BODY_TEMPLATE)}`,
+          `Default: ${
+            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.release.bodyTemplate)
+          }`,
       }),
     ),
     bodyTemplatePath: v.pipe(

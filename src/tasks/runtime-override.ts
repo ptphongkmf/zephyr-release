@@ -109,7 +109,9 @@ export async function synchronizeRuntimeStateAfterOverride(
     patternContext = addNextVersionPatternContext(patternContext, nextVersion);
     patternContext = await addTagPatternContext(
       patternContext,
-      config.tag.nameTemplate,
+      // TODO: remove cast once runtime override sync resolves workspace configs
+      // properly (see docs/todo/fix-runtime-config-override-sync/draft-1.md).
+      config.tag.nameTemplate as string,
     );
   }
 

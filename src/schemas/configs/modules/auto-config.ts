@@ -1,5 +1,5 @@
 import * as v from "@valibot/valibot";
-import { DEFAULT_AUTO_RELEASE_STRATEGY } from "../../../constants/defaults/auto-release-strategy.ts";
+import { SINGLE_REPO_CONFIG_DEFAULTS } from "../../../constants/defaults/config.ts";
 import { AutoStrategySchema } from "./components/auto-release-strategy.ts";
 
 const autoTriggerStrategySchema = AutoStrategySchema;
@@ -14,10 +14,15 @@ const autoConfigDesc =
 export const AutoConfigSchema = v.pipe(
   v.object({
     triggerStrategy: v.pipe(
-      v.optional(autoTriggerStrategySchema, DEFAULT_AUTO_RELEASE_STRATEGY),
+      v.optional(
+        autoTriggerStrategySchema,
+        SINGLE_REPO_CONFIG_DEFAULTS.auto.triggerStrategy,
+      ),
       v.metadata({
         description: autoTriggerStrategyDesc +
-          `Default: ${JSON.stringify(DEFAULT_AUTO_RELEASE_STRATEGY)}`,
+          `Default: ${
+            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.auto.triggerStrategy)
+          }`,
       }),
     ),
   }),
