@@ -32,6 +32,7 @@ Each phase is small, self-contained, and leaves `deno task check` passing with 0
 2. **`src/tasks/commit.ts`**:
    - Rename and export existing `cleanMessage` as `cleanCommitMessage(text: string): string` so `operation.ts` can strip `START_OVERRIDE_CHANGES` / `START_APPEND_CHANGES` blocks before parsing the trigger commit.
    - Extract a pure `parseAndFilterCommits` helper (reusing `processRawCommits`, `CommitParser`, breaking-change note normalization, and `filterRevertedCommitsSync`):
+
      ```ts
      export function parseAndFilterCommits(
        rawCommits: ProviderCommit[],
@@ -39,6 +40,7 @@ Each phase is small, self-contained, and leaves `deno task check` passing with 0
        parserOptions: ParserOptions,
      ): ResolvedCommit[]
      ```
+
    - Merge `parseReleaseAsFooter` into `extractReleaseAsFromCommit(commit: Commit): ParsedReleaseAs`:
      - Collect **all** notes in `commit.notes` whose `title.toLowerCase()` matches `RELEASE_AS_KEYWORDS.space` or `RELEASE_AS_KEYWORDS.hyphen` (not `.find(...)`).
      - For each matching note, take only line 1 (`note.text.split(/\r?\n/)[0]?.trim() ?? ""`) so trailing non-keyword trailers like `Signed-off-by:` do not corrupt the parsed version string.
@@ -75,6 +77,7 @@ Each phase is small, self-contained, and leaves `deno task check` passing with 0
    - Replace `ResolvedCommitsResult` import with `extractReleaseAsFromCommit` and `type ResolvedCommit` from `../commit.ts`.
    - Add `"name"` to `CalculateNextVersionConfigParams`.
    - Update `calculateNextVersion` signature:
+
      ```ts
      export function calculateNextVersion(
        resolvedCommits: ResolvedCommit[],
@@ -84,7 +87,9 @@ Each phase is small, self-contained, and leaves `deno task check` passing with 0
        isMonorepoMode: boolean,
      ): SemVer
      ```
+
    - Export `resolveManualReleaseAsVersion` (so Phase 3 can reuse the exact same logic in `workspace-detection.ts` with zero duplication):
+
      ```ts
      export function resolveManualReleaseAsVersion(
        triggerCommit: Commit,
@@ -95,6 +100,7 @@ Each phase is small, self-contained, and leaves `deno task check` passing with 0
        isMonorepoMode: boolean,
      ): SemVer | undefined
      ```
+
      - Call `extractReleaseAsFromCommit(triggerCommit)`.
      - Resolve `rawVersion`:
        - Monorepo mode: `(name ? parsed.workspaces.get(name) : undefined) ?? parsed.global` (workspace-scoped takes precedence over global).
@@ -103,6 +109,7 @@ Each phase is small, self-contained, and leaves `deno task check` passing with 0
      - Check `isReleaseAsAllowed(triggerCommit.type, allowedReleaseAsCommitTypes, commitTypes)`.
      - Check `canParse(rawVersion)`: if invalid, log a warning via `taskLogger.warn` (without pushing to `failedNonCriticalTasks`) and return `undefined`; otherwise return `parse(rawVersion)`.
    - Fix line 86 log:
+
      ```ts
      taskLogger.info(
        `Current version got from version file is ${format(currentVersion)}`,
@@ -122,43 +129,33 @@ Each phase is small, self-contained, and leaves `deno task check` passing with 0
 
 ---
 
-### Phase 3: Reuse `rawCommits` from `detectAffectedWorkspaces` and support empty-commit `Release-As`
+### Phase 3: Extract unified commit fetching to `commit.ts` and make `detectAffectedWorkspaces` pure sync
 
-**Files (3):** `src/tasks/workspace-detection.ts`, `src/workflows/review.prepare.ts`, `src/workflows/auto.ts`
-**Outcome:** Eliminates duplicate `findLastReleaseTag` / `listCommitsInRange` API calls in monorepo mode, honors per-workspace `resolveUntilCommitHash` / `maxCommitsToResolve`, stops swallowing non-`NoCommitFoundError` errors, and triggers workspaces targeted by an empty-commit `Release-As`.
+**Files (4):** `src/tasks/commit.ts`, `src/tasks/workspace-detection.ts`, `src/workflows/review.prepare.ts`, `src/workflows/auto.ts`
+**Outcome:** Centralizes commit fetching in `src/tasks/commit.ts` (eliminating duplicate `findLastReleaseTag` / `listCommitsInRange` API calls and the old `resolveCommitsFromTriggerToLastRelease` / `ws.rawCommits !== undefined` branch), unifies single-repo and monorepo commit fetching, makes `detectAffectedWorkspaces` a pure synchronous filter with no `null`, honors per-workspace `resolveUntilCommitHash` / `maxCommitsToResolve`, stops swallowing non-`NoCommitFoundError` errors, and supports empty-commit `Release-As` in both modes.
 
-1. **`src/tasks/workspace-detection.ts`**:
-   - Add `rawCommits?: ProviderCommit[]` to `AffectedWorkspace`.
-   - Update signature to accept `triggerCommit: Commit` and drop the root `maxCommitsToResolve` parameter (each workspace already has `ws.config.maxCommitsToResolve` and `ws.config.resolveUntilCommitHash`):
-     ```ts
-     export async function detectAffectedWorkspaces(
-       provider: PlatformProvider,
-       workspaces: ResolvedWorkspace[],
-       triggerCommitHash: string,
-       triggerCommit: Commit,
-     ): Promise<AffectedWorkspace[]>
-     ```
-   - Step 1 (stop hash per workspace):
-     - If `ws.config.resolveUntilCommitHash` is set, use it directly as `lastReleaseHash` without calling `provider.findLastReleaseTag`.
-     - Otherwise call `provider.findLastReleaseTag(patterns)` as before.
-   - Step 2 (commits + `Release-As` check per workspace):
-     - Call `provider.listCommitsInRange(triggerCommitHash, ws.lastReleaseHash, pathFilter, ws.config.maxCommitsToResolve)`.
-     - Catch **only** `NoCommitFoundError` (returning `[]`); rethrow real API/auth/limit errors instead of swallowing them.
-     - If `rawCommits.length > 0`, log commit count and return `{ ...ws, rawCommits }`.
-     - Else if `resolveManualReleaseAsVersion(triggerCommit, ws.config, true)` is defined, log that the workspace is affected via `Release-As` and return `{ ...ws, rawCommits }` (`[]`).
-     - Else log skipping and return `null`.
+1. **`src/tasks/commit.ts`**:
+   - Export `WorkspaceWithRawCommits` (`ResolvedWorkspace` + `lastReleaseHash`, `lastReleaseTagName`, required `rawCommits: ProviderCommit[]`).
+   - Replace `resolveCommitsFromTriggerToLastRelease` with:
+     - `fetchRawCommitsFromTriggerToLastRelease(provider, triggerCommitHash, resolvedConfig, pathFilter?)`: resolves stop hash (`resolveUntilCommitHash` first, else `findLastReleaseTag`), fetches `listCommitsInRange`, catches only `NoCommitFoundError` (returns `[]`), and rethrows any other error.
+     - `fetchWorkspacesRawCommits(provider, workspaces, triggerCommitHash, isMonorepoMode)`: runs `fetchRawCommitsFromTriggerToLastRelease` in parallel across all workspaces (1 workspace at `"."` in single-repo, N workspaces in monorepo), logs stop hash info + raw commits debug group, and returns `WorkspaceWithRawCommits[]`.
 
-2. **`src/workflows/review.prepare.ts` & `src/workflows/auto.ts`**:
-   - Pass `triggerContext.latestTriggerCommit.parsedCommit` into `detectAffectedWorkspaces(...)` and remove the `runSettings.config.maxCommitsToResolve` argument.
-   - Inside the per-workspace loop:
-     - When `ws.rawCommits !== undefined` (monorepo mode), call `parseAndFilterCommits(ws.rawCommits, wsConfig.commitTypes, provider.getConventionalCommitParserOptions())` directly (no second `findLastReleaseTag` or `listCommitsInRange` API call).
-     - Otherwise (single-repo mode), call `resolveCommitsFromTriggerToLastRelease(provider, runSettings.inputs, wsConfig)`.
+2. **`src/tasks/workspace-detection.ts`**:
+   - Export `type AffectedWorkspace = WorkspaceWithRawCommits`.
+   - Make `detectAffectedWorkspaces(workspacesWithCommits, triggerCommit, isMonorepoMode): AffectedWorkspace[]` a pure synchronous `.filter(...)` (zero `null`, zero `provider.*` calls):
+     - Keeps a workspace if `ws.rawCommits.length > 0` or `resolveManualReleaseAsVersion(triggerCommit, ws.config, isMonorepoMode)` is defined.
+     - Uses hyphen ` - ` separators in status logs (`detected - affected`, `no new commits - skipping`).
 
-3. **Phase 3 verification checkpoint:**
+3. **`src/workflows/review.prepare.ts` & `src/workflows/auto.ts`**:
+   - Unify both single-repo and monorepo through `fetchWorkspacesRawCommits(...)` -> `detectAffectedWorkspaces(...)`.
+   - When `affectedWorkspaces.length === 0`: throw `SafeExit` in single-repo mode (preserving `skipped` outcome), or log `stepSkip` (`No affected workspaces detected - nothing to release`) and return in monorepo mode.
+   - Inside the per-workspace loop, call `parseAndFilterCommits(ws.rawCommits, wsConfig.commitTypes, provider.getConventionalCommitParserOptions())` directly (no `ws.rawCommits !== undefined` check).
+
+4. **Phase 3 verification checkpoint:**
    - Run `deno task check`.
    - Run a verification script with a mock `PlatformProvider` verifying:
-     - `listCommitsInRange` and `findLastReleaseTag` are called at most once per workspace (never duplicated in the prepare loop).
+     - `fetchWorkspacesRawCommits` calls `findLastReleaseTag` and `listCommitsInRange` at most once per workspace, and `detectAffectedWorkspaces` is pure sync.
      - `ws.config.resolveUntilCommitHash` skips `findLastReleaseTag`.
      - `NoCommitFoundError` yields `[]`, while other errors propagate instead of being swallowed.
-     - An empty commit with `Release-As: core@2.0.0` marks `core` affected with `rawCommits: []` (and skips `cli`), and `parseAndFilterCommits([])` + `calculateNextVersion` resolves `core` to `2.0.0`.
+     - Empty-commit `Release-As` marks targeted workspaces affected with `rawCommits: []` in both monorepo (`core@2.0.0`) and single-repo (`2.0.0`) modes, and `parseAndFilterCommits([])` + `calculateNextVersion` resolves the forced version.
    - Mark `plan-6.md` status as `completed`.

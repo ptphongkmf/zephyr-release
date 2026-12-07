@@ -1,78 +1,40 @@
-import type { PlatformProvider } from "../types/providers/platform-provider.ts";
-import type { ResolvedWorkspace } from "../types/workspace-context.ts";
-import { buildTagMatchPatterns } from "./tag.ts";
+import type { Commit } from "conventional-commits-parser";
+import type { WorkspaceWithRawCommits } from "./commit.ts";
+import { resolveManualReleaseAsVersion } from "./calculate-next-version/calculate-version.ts";
 import { taskLogger } from "./logger.ts";
 
-export interface AffectedWorkspace extends ResolvedWorkspace {
-  lastReleaseHash: string | undefined;
-  lastReleaseTagName: string | undefined;
-}
+export type AffectedWorkspace = WorkspaceWithRawCommits;
 
 /**
- * For each workspace, find its last release tag and check if there are
- * new commits in that workspace's path since the last release.
- * Uses parallel API calls for efficiency.
- *
- * Returns only workspaces that have been affected (have new commits).
- * Each returned workspace includes the last release hash and tag name
- * for use in downstream version calculation.
+ * Filters workspaces down to those affected since their stop hash:
+ * workspaces with new commits, or workspaces targeted by a valid
+ * Release-As footer on the trigger commit.
  */
-export async function detectAffectedWorkspaces(
-  provider: PlatformProvider,
-  workspaces: ResolvedWorkspace[],
-  triggerCommitHash: string,
-  maxCommitsToResolve: number,
-): Promise<AffectedWorkspace[]> {
-  // Step 1: Find the last release tag for each workspace (parallel)
-  const workspacesWithRelease = await Promise.all(
-    workspaces.map(async (ws) => {
-      const patterns = buildTagMatchPatterns(
-        ws.config.tag.nameTemplate,
-        ws.config.tag.matchPatterns,
-      );
-      const lastRelease = await provider.findLastReleaseTag(patterns);
+export function detectAffectedWorkspaces(
+  workspacesWithCommits: WorkspaceWithRawCommits[],
+  triggerCommit: Commit,
+  isMonorepoMode: boolean,
+): AffectedWorkspace[] {
+  return workspacesWithCommits.filter((ws) => {
+    const prefix = isMonorepoMode ? `Workspace "${ws.config.name}": ` : "";
 
+    if (ws.rawCommits.length > 0) {
       taskLogger.info(
-        lastRelease
-          ? `Workspace "${ws.config.name}": last release tag "${lastRelease.tagName}" (${
-            lastRelease.hash.substring(0, 7)
-          })`
-          : `Workspace "${ws.config.name}": no previous release found`,
+        `${prefix}${ws.rawCommits.length} commit(s) detected - affected`,
       );
+      return true;
+    }
 
-      return {
-        ...ws,
-        lastReleaseHash: lastRelease?.hash,
-        lastReleaseTagName: lastRelease?.tagName,
-      };
-    }),
-  );
-
-  // Step 2: Check for new commits in each workspace path since last release (parallel)
-  const affected = await Promise.all(
-    workspacesWithRelease.map(async (ws) => {
-      const pathFilter = ws.path === "." ? undefined : ws.path;
-      const commits = await provider.listCommitsInRange(
-        triggerCommitHash,
-        ws.lastReleaseHash,
-        pathFilter,
-        maxCommitsToResolve,
-      ).catch(() => // TODO: must log or do something on error, gracefully with empty array might not enough
-      []);
-
-      if (commits.length > 0) {
-        taskLogger.info(
-          `Workspace "${ws.config.name}": ${commits.length} commit(s) detected — affected`,
-        );
-        return ws;
-      }
-
+    if (
+      resolveManualReleaseAsVersion(triggerCommit, ws.config, isMonorepoMode)
+    ) {
       taskLogger.info(
-        `Workspace "${ws.config.name}": no new commits — skipping`,
+        `${prefix}0 commit(s), triggered by Release-As - affected`,
       );
-      return null;
-    }),
-  );
+      return true;
+    }
 
-  return affected.filter((ws) => ws !== null);
+    taskLogger.info(`${prefix}no new commits - skipping`);
+    return false;
+  });
 }

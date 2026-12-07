@@ -78,8 +78,9 @@ This is a pre-existing monorepo bug in Zephyr Release, not a GitHub API failure 
    - Centralize `RELEASE_AS_KEYWORDS` in `src/constants/commit.ts` alongside `ZEPHYR_RELEASE_COMMIT_SIGN` and import it into `src/constants/conventional-commit-parser-options.ts`.
    - Replace standalone `parseReleaseAsFooter` with `extractReleaseAsFromCommit(commit)` in `src/tasks/commit.ts` to read all `release-as` / `release as` notes (line 1 of each `note.text` so trailing trailers like `Signed-off-by:` do not corrupt values) and parse multi-line and comma-separated targets in one pass.
    - Pass `resolvedCommits`, `triggerCommit`, `resolvedConfig` (including `name`), `currentVersion`, and `isMonorepoMode` explicitly into `calculateNextVersion`. Export `resolveManualReleaseAsVersion` so `workspace-detection.ts` reuses the exact same rule.
-3. **Reuse `rawCommits` from `detectAffectedWorkspaces`:**
-   - Keep `rawCommits` on `AffectedWorkspace` so `review.prepare.ts` and `auto.ts` call `parseAndFilterCommits(ws.rawCommits, ...)` directly in monorepo mode (eliminating duplicate `findLastReleaseTag` and `listCommitsInRange` API calls).
+3. **Unify commit fetching in `commit.ts` and make `detectAffectedWorkspaces` pure sync:**
+   - Replace `resolveCommitsFromTriggerToLastRelease` with `fetchRawCommitsFromTriggerToLastRelease` and `fetchWorkspacesRawCommits` in `src/tasks/commit.ts`, used by both single-repo and monorepo workflows.
+   - Make `detectAffectedWorkspaces` a pure synchronous filter on `WorkspaceWithRawCommits[]` (required `rawCommits`, no `null`, no `ws.rawCommits !== undefined` branch), and have `review.prepare.ts` / `auto.ts` call `parseAndFilterCommits(ws.rawCommits, ...)` directly (eliminating duplicate `findLastReleaseTag` and `listCommitsInRange` API calls).
    - Respect per-workspace `resolveUntilCommitHash` and `maxCommitsToResolve`, catch only `NoCommitFoundError`, and include workspaces targeted by a valid `Release-As` even when `rawCommits` is empty.
 4. **Fix version log formatting:**
    - Use `format(currentVersion)` in `src/tasks/calculate-next-version/calculate-version.ts:86`.

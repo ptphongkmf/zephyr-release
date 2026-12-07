@@ -32,21 +32,23 @@ import { VERSION } from "../version.ts";
 import { breakingChangeKeywords } from "../constants/conventional-commit-parser-options.ts";
 import { NoCommitFoundError } from "../errors/providers/commit.ts";
 import { format, type SemVer } from "@std/semver";
+import type { ResolvedWorkspace } from "../types/workspace-context.ts";
 import { buildTagMatchPatterns } from "./tag.ts";
 
-type ResolveCommitsInputsParams = Pick<
-  InputsOutput,
-  "triggerCommitHash"
->;
-
-type ResolveCommitsConfigParams =
+type FetchRawCommitsConfigParams =
   & Pick<
     ResolvedConfig,
-    "commitTypes" | "maxCommitsToResolve" | "resolveUntilCommitHash"
+    "maxCommitsToResolve" | "resolveUntilCommitHash"
   >
   & {
     tag: Pick<ResolvedConfig["tag"], "nameTemplate" | "matchPatterns">;
   };
+
+export interface WorkspaceWithRawCommits extends ResolvedWorkspace {
+  lastReleaseHash: string | undefined;
+  lastReleaseTagName: string | undefined;
+  rawCommits: ProviderCommit[];
+}
 
 /**
  * Parsed and resolved commit object with additional fields.
@@ -147,50 +149,110 @@ interface WorkingCommitEntry {
   committer: ProviderCommit["committer"];
 }
 
-/** @throws {Error | SafeExit} */
-export async function resolveCommitsFromTriggerToLastRelease(
-  provider: PlatformProvider,
-  inputs: ResolveCommitsInputsParams,
-  resolvedConfig: ResolveCommitsConfigParams,
-  stopHashOverride?: string,
-  pathFilter?: string,
-): Promise<ResolvedCommit[]> {
-  const { triggerCommitHash } = inputs;
-  const { commitTypes, maxCommitsToResolve, resolveUntilCommitHash } =
-    resolvedConfig;
+interface FetchRawCommitsResult {
+  lastReleaseHash: string | undefined;
+  lastReleaseTagName: string | undefined;
+  rawCommits: ProviderCommit[];
+}
 
-  let stopHash = stopHashOverride ?? resolveUntilCommitHash;
-  if (!stopHash) {
+/**
+ * Fetches raw commits from `triggerCommitHash` back to `resolveUntilCommitHash`
+ * or the latest matching release tag. Returns `[]` on `NoCommitFoundError` and
+ * rethrows any other provider error.
+ *
+ * @throws
+ */
+export async function fetchRawCommitsFromTriggerToLastRelease(
+  provider: PlatformProvider,
+  triggerCommitHash: string,
+  resolvedConfig: FetchRawCommitsConfigParams,
+  pathFilter?: string,
+): Promise<FetchRawCommitsResult> {
+  const { maxCommitsToResolve, resolveUntilCommitHash } = resolvedConfig;
+
+  let lastReleaseHash: string | undefined;
+  let lastReleaseTagName: string | undefined;
+
+  if (resolveUntilCommitHash) {
+    lastReleaseHash = resolveUntilCommitHash;
+  } else {
     const matchPatterns = buildTagMatchPatterns(
       resolvedConfig.tag.nameTemplate,
       resolvedConfig.tag.matchPatterns,
     );
     const lastRelease = await provider.findLastReleaseTag(matchPatterns);
-    stopHash = lastRelease?.hash;
+    lastReleaseHash = lastRelease?.hash;
+    lastReleaseTagName = lastRelease?.tagName;
   }
 
   const rawCommits = await provider.listCommitsInRange(
     triggerCommitHash,
-    stopHash,
+    lastReleaseHash,
     pathFilter,
     maxCommitsToResolve,
   ).catch((error) => {
     if (error instanceof NoCommitFoundError) {
-      throw new SafeExit(error.message);
+      return [];
     }
     throw error;
   });
 
-  taskLogger.debugWrap((dLogger) => {
-    dLogger.startGroup("Raw collected commits:");
-    dLogger.info(JSON.stringify(rawCommits, null, 2));
-    dLogger.endGroup();
-  });
+  return { lastReleaseHash, lastReleaseTagName, rawCommits };
+}
 
-  return parseAndFilterCommits(
-    rawCommits,
-    commitTypes,
-    provider.getConventionalCommitParserOptions(),
+/**
+ * Fetches raw commits in parallel for all resolved workspaces (single-repo or monorepo),
+ * returning each workspace enriched with its stop hash metadata and fetched `rawCommits`.
+ *
+ * @throws
+ */
+export async function fetchWorkspacesRawCommits(
+  provider: PlatformProvider,
+  workspaces: ResolvedWorkspace[],
+  triggerCommitHash: string,
+  isMonorepoMode: boolean,
+): Promise<WorkspaceWithRawCommits[]> {
+  return await Promise.all(
+    workspaces.map(async (ws) => {
+      const pathFilter = ws.path === "." ? undefined : ws.path;
+      const { lastReleaseHash, lastReleaseTagName, rawCommits } =
+        await fetchRawCommitsFromTriggerToLastRelease(
+          provider,
+          triggerCommitHash,
+          ws.config,
+          pathFilter,
+        );
+
+      const prefix = isMonorepoMode ? `Workspace "${ws.config.name}": ` : "";
+      if (ws.config.resolveUntilCommitHash) {
+        taskLogger.info(
+          `${prefix}using resolveUntilCommitHash (${
+            ws.config.resolveUntilCommitHash.substring(0, 7)
+          })`,
+        );
+      } else {
+        taskLogger.info(
+          lastReleaseTagName && lastReleaseHash
+            ? `${prefix}last release tag "${lastReleaseTagName}" (${
+              lastReleaseHash.substring(0, 7)
+            })`
+            : `${prefix}no previous release found`,
+        );
+      }
+
+      taskLogger.debugWrap((dLogger) => {
+        dLogger.startGroup(`${prefix}Raw collected commits:`);
+        dLogger.info(JSON.stringify(rawCommits, null, 2));
+        dLogger.endGroup();
+      });
+
+      return {
+        ...ws,
+        lastReleaseHash,
+        lastReleaseTagName,
+        rawCommits,
+      };
+    }),
   );
 }
 
@@ -200,7 +262,7 @@ export async function resolveCommitsFromTriggerToLastRelease(
  */
 export function parseAndFilterCommits(
   rawCommits: ProviderCommit[],
-  commitTypes: ResolveCommitsConfigParams["commitTypes"],
+  commitTypes: ResolvedConfig["commitTypes"],
   parserOptions: ParserOptions,
 ): ResolvedCommit[] {
   taskLogger.info("Pre processing raw commits into working entries...");

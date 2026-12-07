@@ -8,8 +8,9 @@ import { format, type SemVer } from "@std/semver";
 import { generatePrepareChangelogReleaseContent } from "../tasks/changelog.ts";
 import {
   commitChangesToBranch,
+  fetchWorkspacesRawCommits,
+  parseAndFilterCommits,
   prepareChangesToCommit,
-  resolveCommitsFromTriggerToLastRelease,
 } from "../tasks/commit.ts";
 import {
   exportPostCalculateVersionVariables,
@@ -47,7 +48,7 @@ import {
   type AffectedWorkspace,
   detectAffectedWorkspaces,
 } from "../tasks/workspace-detection.ts";
-import type { ResolvedWorkspace } from "../types/workspace-context.ts";
+import { SafeExit } from "../errors/safe-exit.ts";
 import { invariant } from "../utils/invariant.ts";
 
 interface AutoWorkflowOptions {
@@ -93,26 +94,41 @@ export async function executeAutoReleaseFlow(
 
   logger.title("Auto release flow (prepare): Creating commit...");
 
+  // Fetch raw commits for all workspaces (single-repo or monorepo)
+  logger.stepStart("Starting: Fetch commits from trigger to last release");
+  const workspacesWithCommits = await fetchWorkspacesRawCommits(
+    provider,
+    runSettings.workspaces,
+    runSettings.inputs.triggerCommitHash,
+    runSettings.isMonorepoMode,
+  );
+  logger.stepFinish("Finished: Fetch commits from trigger to last release");
+
   // Detect affected workspaces
-  const affectedWorkspaces: AffectedWorkspace[] = runSettings.isMonorepoMode
-    ? await detectAffectedWorkspaces(
-      provider,
-      runSettings.workspaces,
-      runSettings.inputs.triggerCommitHash,
-      runSettings.config.maxCommitsToResolve,
-    )
-    : runSettings.workspaces.map((ws: ResolvedWorkspace) => ({
-      ...ws,
-      lastReleaseHash: undefined,
-      lastReleaseTagName: undefined,
-    }));
+  logger.stepStart(
+    `Starting: Detect affected workspaces (Monorepo mode: ${runSettings.isMonorepoMode})`,
+  );
+  const affectedWorkspaces = detectAffectedWorkspaces(
+    workspacesWithCommits,
+    triggerContext.latestTriggerCommit.parsedCommit,
+    runSettings.isMonorepoMode,
+  );
 
   if (affectedWorkspaces.length === 0) {
+    if (!runSettings.isMonorepoMode) {
+      throw new SafeExit(
+        "No new commits found. The starting commit is already released.",
+      );
+    }
     logger.stepSkip(
-      "No affected workspaces detected — nothing to release",
+      "No affected workspaces detected - nothing to release",
     );
     return runSettings;
   }
+
+  logger.stepFinish(
+    `Finished: Detect affected workspaces (${affectedWorkspaces.length})`,
+  );
 
   const releaseEntries: ReleaseContextEntry[] = [];
   const allChangesData = new Map<string, string | null>();
@@ -139,20 +155,14 @@ export async function executeAutoReleaseFlow(
     );
     logger.stepFinish(`${wsLabel}Finished: Get current version`);
 
-    // Resolve commits
-    logger.stepStart(
-      `${wsLabel}Starting: Resolve commits from trigger to last release`,
+    // Parse commits
+    logger.stepStart(`${wsLabel}Starting: Parse and filter commits`);
+    const resolvedCommits = parseAndFilterCommits(
+      ws.rawCommits,
+      wsConfig.commitTypes,
+      provider.getConventionalCommitParserOptions(),
     );
-    const resolvedCommits = await resolveCommitsFromTriggerToLastRelease(
-      provider,
-      runSettings.inputs,
-      wsConfig,
-      ws.lastReleaseHash,
-      ws.path === "." ? undefined : ws.path,
-    );
-    logger.stepFinish(
-      `${wsLabel}Finished: Resolve commits from trigger to last release`,
-    );
+    logger.stepFinish(`${wsLabel}Finished: Parse and filter commits`);
 
     // preCalculateVersion hook
     logger.debugStepStart(

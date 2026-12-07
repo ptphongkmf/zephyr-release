@@ -1,8 +1,9 @@
 import { logger } from "../tasks/logger.ts";
 import {
   commitChangesToBranch,
+  fetchWorkspacesRawCommits,
+  parseAndFilterCommits,
   prepareChangesToCommit,
-  resolveCommitsFromTriggerToLastRelease,
 } from "../tasks/commit.ts";
 import {
   addAssigneesToProposal,
@@ -38,12 +39,9 @@ import type { OperationRunSettings } from "../types/operation-context.ts";
 import { addLabelsToProposalOnCreate } from "../tasks/label.ts";
 import type { BootstrapResult } from "./bootstrap.ts";
 import { executeHookWithOverride } from "./hook-runner.ts";
-import {
-  type AffectedWorkspace,
-  detectAffectedWorkspaces,
-} from "../tasks/workspace-detection.ts";
+import { detectAffectedWorkspaces } from "../tasks/workspace-detection.ts";
+import { SafeExit } from "../errors/safe-exit.ts";
 import { invariant } from "../utils/invariant.ts";
-import type { ResolvedWorkspace } from "../types/workspace-context.ts";
 
 /** Per-workspace result accumulated during Phase 1 */
 interface WorkspaceVersionData {
@@ -78,42 +76,41 @@ export async function executeReviewPreparePhase(
     "Review release flow (prepare): Creating commit and proposal...",
   );
 
+  // Fetch raw commits for all workspaces (single-repo or monorepo)
+  logger.stepStart("Starting: Fetch commits from trigger to last release");
+  const workspacesWithCommits = await fetchWorkspacesRawCommits(
+    provider,
+    runSettings.workspaces,
+    runSettings.inputs.triggerCommitHash,
+    runSettings.isMonorepoMode,
+  );
+  logger.stepFinish("Finished: Fetch commits from trigger to last release");
+
   // Detect affected workspaces
-  let affectedWorkspaces: AffectedWorkspace[];
-
-  if (runSettings.isMonorepoMode) {
-    logger.stepStart(
-      `Starting: Detect affected workspaces (Monorepo mode: ${runSettings.isMonorepoMode})`,
-    );
-    affectedWorkspaces = await detectAffectedWorkspaces(
-      provider,
-      runSettings.workspaces,
-      runSettings.inputs.triggerCommitHash,
-      runSettings.config.maxCommitsToResolve,
-    );
-
-    if (affectedWorkspaces.length === 0) {
-      logger.stepSkip(
-        "No affected workspaces detected — nothing to release",
-      );
-    } else {
-      logger.stepFinish(
-        `Finished: Detect affected workspaces (${affectedWorkspaces.length})`,
-      );
-    }
-  } else {
-    affectedWorkspaces = runSettings.workspaces.map((
-      ws: ResolvedWorkspace,
-    ) => ({
-      ...ws,
-      lastReleaseHash: undefined,
-      lastReleaseTagName: undefined,
-    }));
-  }
+  logger.stepStart(
+    `Starting: Detect affected workspaces (Monorepo mode: ${runSettings.isMonorepoMode})`,
+  );
+  const affectedWorkspaces = detectAffectedWorkspaces(
+    workspacesWithCommits,
+    triggerContext.latestTriggerCommit.parsedCommit,
+    runSettings.isMonorepoMode,
+  );
 
   if (affectedWorkspaces.length === 0) {
+    if (!runSettings.isMonorepoMode) {
+      throw new SafeExit(
+        "No new commits found. The starting commit is already released.",
+      );
+    }
+    logger.stepSkip(
+      "No affected workspaces detected - nothing to release",
+    );
     return runSettings;
   }
+
+  logger.stepFinish(
+    `Finished: Detect affected workspaces (${affectedWorkspaces.length})`,
+  );
 
   const releaseEntries: ReleaseContextEntry[] = [];
   const allChangesData = new Map<string, string | null>();
@@ -143,20 +140,14 @@ export async function executeReviewPreparePhase(
     );
     logger.stepFinish(`${wsLabel}Finished: Get current version`);
 
-    // Resolve commits
-    logger.stepStart(
-      `${wsLabel}Starting: Resolve commits from trigger to last release`,
+    // Parse commits
+    logger.stepStart(`${wsLabel}Starting: Parse and filter commits`);
+    const resolvedCommits = parseAndFilterCommits(
+      ws.rawCommits,
+      wsConfig.commitTypes,
+      provider.getConventionalCommitParserOptions(),
     );
-    const resolvedCommits = await resolveCommitsFromTriggerToLastRelease(
-      provider,
-      runSettings.inputs,
-      wsConfig,
-      ws.lastReleaseHash,
-      ws.path === "." ? undefined : ws.path,
-    );
-    logger.stepFinish(
-      `${wsLabel}Finished: Resolve commits from trigger to last release`,
-    );
+    logger.stepFinish(`${wsLabel}Finished: Parse and filter commits`);
 
     // preCalculateVersion hook
     logger.debugStepStart(
