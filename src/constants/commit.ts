@@ -18,3 +18,8 @@ export const NESTED_CLEANING_REGEX = new RegExp(
 );
 
 export const ZEPHYR_RELEASE_COMMIT_SIGN = "Zephyr-Release";
+
+export const RELEASE_AS_KEYWORDS = {
+  space: "release as",
+  hyphen: "release-as",
+} as const;

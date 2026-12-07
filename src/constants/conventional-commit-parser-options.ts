@@ -1,5 +1,8 @@
 import type { ParserOptions } from "conventional-commits-parser";
-import { ZEPHYR_RELEASE_COMMIT_SIGN } from "./commit.ts";
+import {
+  RELEASE_AS_KEYWORDS,
+  ZEPHYR_RELEASE_COMMIT_SIGN,
+} from "./commit.ts";
 
 export const breakingChangeKeywords = {
   space: "BREAKING CHANGE",
@@ -64,8 +67,8 @@ export const baseConventionalCommitParserOptions = {
   noteKeywords: [
     breakingChangeKeywords.space,
     breakingChangeKeywords.hyphen,
-    "release as",
-    "release-as",
+    RELEASE_AS_KEYWORDS.space,
+    RELEASE_AS_KEYWORDS.hyphen,
 
     ZEPHYR_RELEASE_COMMIT_SIGN,
   ],

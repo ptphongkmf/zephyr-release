@@ -3,6 +3,7 @@ import {
   type Commit,
   type CommitBase,
   CommitParser,
+  type ParserOptions,
 } from "conventional-commits-parser";
 import { filterRevertedCommitsSync } from "conventional-commits-filter";
 import picomatch from "picomatch";
@@ -14,6 +15,7 @@ import type { ResolvedConfig } from "../schemas/configs/resolved-config.ts";
 import {
   NESTED_CLEANING_REGEX,
   NESTED_COMMIT,
+  RELEASE_AS_KEYWORDS,
   ZEPHYR_RELEASE_COMMIT_SIGN,
 } from "../constants/commit.ts";
 import type { ProviderCommit } from "../types/providers/commit.ts";
@@ -264,11 +266,77 @@ export async function resolveCommitsFromTriggerToLastRelease(
   };
 }
 
+/**
+ * Pure transformation from raw provider commits to parsed, filtered,
+ * and revert-cleaned conventional commits.
+ */
+export function parseAndFilterCommits(
+  rawCommits: ProviderCommit[],
+  commitTypes: ResolveCommitsConfigParams["commitTypes"],
+  parserOptions: ParserOptions,
+): ResolvedCommit[] {
+  taskLogger.info("Pre processing raw commits into working entries...");
+  const workingEntries = processRawCommits(rawCommits);
+
+  taskLogger.info("Parsing and filtering processed working commit entries...");
+  // Options is shallow merged with the library defaults
+  const commitParser = new CommitParser(parserOptions);
+
+  const allowedTypes = new Set(commitTypes.map((c) => c.type));
+  const parsedFilteredCommits: ResolvedCommit[] = [];
+
+  for (const entry of workingEntries) {
+    const commit = commitParser.parse(entry.message);
+
+    const type = commit.type?.toLowerCase();
+    const subject = commit.subject;
+    const isTypeAllowed = !!(type && allowedTypes.has(type));
+
+    if (entry.isIgnored || !isTypeAllowed || !subject) continue;
+
+    const hasBreakingNote = commit.notes.some(
+      (n) =>
+        n.title === breakingChangeKeywords.space ||
+        n.title === breakingChangeKeywords.hyphen,
+    );
+    const isBreaking = !!commit.breaking || hasBreakingNote;
+
+    if (isBreaking && !hasBreakingNote) {
+      commit.notes.push({
+        title: breakingChangeKeywords.space,
+        text: subject,
+      });
+    }
+
+    parsedFilteredCommits.push({
+      ...commit,
+      hash: entry.hash,
+      type,
+      subject,
+      isBreaking,
+      author: entry.author,
+      committer: entry.committer,
+    });
+  }
+
+  const resolvedCommits = Array.from(
+    filterRevertedCommitsSync(parsedFilteredCommits),
+  );
+
+  taskLogger.debugWrap((dLogger) => {
+    dLogger.startGroup("Final resolved (parsed and filtered) commits:");
+    dLogger.info(JSON.stringify(resolvedCommits, null, 2));
+    dLogger.endGroup();
+  });
+
+  return resolvedCommits;
+}
+
 function processRawCommits(rawCommits: ProviderCommit[]): WorkingCommitEntry[] {
   const workingEntries: WorkingCommitEntry[] = [];
 
   for (const raw of rawCommits) {
-    const cleanedOriginalMessage = cleanMessage(raw.message);
+    const cleanedOriginalMessage = cleanCommitMessage(raw.message);
     const overrides = extractBlock(raw.message, NESTED_COMMIT.OVERRIDE);
     const appends = extractBlock(raw.message, NESTED_COMMIT.APPEND);
 
@@ -301,7 +369,7 @@ function processRawCommits(rawCommits: ProviderCommit[]): WorkingCommitEntry[] {
  * Removes the metadata blocks from the message so the parser
  * doesn't include them in the body/footer.
  */
-function cleanMessage(text: string): string {
+export function cleanCommitMessage(text: string): string {
   return text.replace(NESTED_CLEANING_REGEX, "").trim();
 }
 
@@ -629,30 +697,42 @@ export interface ParsedReleaseAs {
 }
 
 /**
- * Parse Release-As footer for monorepo support.
- *   Release-As: 2.0.0                    → global
- *   Release-As: core@2.0.0               → workspace-specific
- *   Release-As: core@2.0.0, cli@3.0.0    → multiple workspace-specific
- *   Release-As: @scope/pkg@1.0.0         → scoped (uses lastIndexOf("@"))
+ * Extract and parse all Release-As / Release As footers from a parsed commit,
+ * merging multi-line and comma-separated entries into one result:
+ *   Release-As: 2.0.0                    -> global
+ *   Release-As: core@2.0.0               -> workspace-specific
+ *   Release-As: core@2.0.0, cli@3.0.0    -> multiple workspace-specific
+ *   Release-As: @scope/pkg@1.0.0         -> scoped (uses lastIndexOf("@"))
  */
-export function parseReleaseAsFooter(
-  value: string,
-): ParsedReleaseAs {
+export function extractReleaseAsFromCommit(commit: Commit): ParsedReleaseAs {
   const result: ParsedReleaseAs = {
     global: undefined,
     workspaces: new Map<string, string>(),
   };
-  const parts = value.split(",").map((s) => s.trim()).filter(Boolean);
 
-  for (const part of parts) {
-    const lastAtIndex = part.lastIndexOf("@");
-    // No "@" at all → global, or "@" only at position 0 (scoped package without version separator) → global
-    if (lastAtIndex === -1 || lastAtIndex === 0) {
-      result.global = part;
-    } else {
-      const name = part.substring(0, lastAtIndex);
-      const version = part.substring(lastAtIndex + 1);
-      result.workspaces.set(name, version);
+  for (const note of commit.notes) {
+    const title = note.title.toLowerCase();
+    if (
+      title !== RELEASE_AS_KEYWORDS.space &&
+      title !== RELEASE_AS_KEYWORDS.hyphen
+    ) continue;
+
+    // Only read line 1 so trailing non-keyword trailers (e.g. Signed-off-by:)
+    // appended by conventional-commits-parser do not corrupt the version text.
+    const firstLine = note.text.split(/\r?\n/)[0]?.trim() ?? "";
+    if (!firstLine) continue;
+
+    const parts = firstLine.split(",").map((s) => s.trim()).filter(Boolean);
+    for (const part of parts) {
+      const lastAtIndex = part.lastIndexOf("@");
+      // No "@" at all -> global, or "@" only at position 0 (scoped package without version separator) -> global
+      if (lastAtIndex === -1 || lastAtIndex === 0) {
+        result.global = part;
+      } else {
+        const name = part.substring(0, lastAtIndex);
+        const version = part.substring(lastAtIndex + 1);
+        result.workspaces.set(name, version);
+      }
     }
   }
 

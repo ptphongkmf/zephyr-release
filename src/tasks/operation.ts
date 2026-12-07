@@ -7,6 +7,7 @@ import { taskLogger } from "./logger.ts";
 import type { InputsOutput } from "../schemas/inputs/inputs.ts";
 import { initTomlEditJs } from "../libs/@rainbowatcher/toml-edit-js/initWasm.ts";
 import { ZEPHYR_RELEASE_COMMIT_SIGN } from "../constants/commit.ts";
+import { cleanCommitMessage } from "./commit.ts";
 
 export function initOperationRuntime(
   provider: PlatformProvider,
@@ -37,7 +38,7 @@ export function validateCurrentOperationTriggerCtx(
   const allowedTypes = new Set(allowedCommitTypes.map((c) => c.type));
 
   const parsedLatestTriggerCommit = commitParser.parse(
-    operationContext.latestTriggerCommit.message,
+    cleanCommitMessage(operationContext.latestTriggerCommit.message),
   );
 
   if (releaseFlow === "auto") {
