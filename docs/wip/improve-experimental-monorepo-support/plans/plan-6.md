@@ -1,7 +1,7 @@
 # Plan 6: Decouple Trigger Commit Resolution, Wire Monorepo Release-As, and Reuse Fetched Commits
 
 > **Tracks**: `drafts/draft-6.md`
-> **Status**: planned
+> **Status**: completed
 
 ---
 
