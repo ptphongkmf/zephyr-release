@@ -1,6 +1,9 @@
 import { canParse, format, parse, type SemVer } from "@std/semver";
 import type { Commit } from "conventional-commits-parser";
-import type { ResolvedCommitsResult } from "../commit.ts";
+import {
+  extractReleaseAsFromCommit,
+  type ResolvedCommit,
+} from "../commit.ts";
 import { taskLogger } from "../logger.ts";
 import type { ResolvedConfig } from "../../schemas/configs/resolved-config.ts";
 import { AllowReleaseAsOptions } from "../../constants/release-as-options.ts";
@@ -10,6 +13,7 @@ import { SafeExit } from "../../errors/safe-exit.ts";
 
 type CalculateNextVersionConfigParams = Pick<
   ResolvedConfig,
+  | "name"
   | "timeZone"
   | "initialVersion"
   | "commitTypes"
@@ -19,16 +23,15 @@ type CalculateNextVersionConfigParams = Pick<
 
 /** @throws */
 export function calculateNextVersion(
-  resolvedCommitsResult: ResolvedCommitsResult,
+  resolvedCommits: ResolvedCommit[],
+  triggerCommit: Commit,
   resolvedConfig: CalculateNextVersionConfigParams,
   currentVersion: SemVer | undefined,
+  isMonorepoMode: boolean,
 ): SemVer {
-  const { resolvedTriggerCommit, entries } = resolvedCommitsResult;
   const {
     timeZone,
     initialVersion,
-    commitTypes,
-    allowedReleaseAsCommitTypes,
     bumpStrategy,
   } = resolvedConfig;
 
@@ -36,11 +39,14 @@ export function calculateNextVersion(
     "Checking if there is release-as trigger (manual version set)...",
   );
   const manualReleaseAsVersion = resolveManualReleaseAsVersion(
-    resolvedTriggerCommit,
-    commitTypes,
-    allowedReleaseAsCommitTypes,
+    triggerCommit,
+    resolvedConfig,
+    isMonorepoMode,
   );
   if (manualReleaseAsVersion) {
+    taskLogger.info(
+      `Manual release-as version applied: ${format(manualReleaseAsVersion)}`,
+    );
     return manualReleaseAsVersion;
   }
 
@@ -83,13 +89,13 @@ export function calculateNextVersion(
 
   // Current version exists, calculate the next version
   taskLogger.info(
-    `Current version got from version file is ${currentVersion}`,
+    `Current version got from version file is ${format(currentVersion)}`,
   );
 
   // Calculate next version from current version
   const nextCoreSemVer = calculateNextCoreSemVer(
     currentVersion,
-    entries,
+    resolvedCommits,
     bumpStrategy,
   );
 
@@ -113,21 +119,27 @@ export function calculateNextVersion(
   return finalSemVer;
 }
 
-function resolveManualReleaseAsVersion(
+type ResolveManualReleaseAsConfigParams = Pick<
+  ResolvedConfig,
+  "name" | "commitTypes" | "allowedReleaseAsCommitTypes"
+>;
+
+export function resolveManualReleaseAsVersion(
   triggerCommit: Commit,
-  commitTypes: CalculateNextVersionConfigParams["commitTypes"],
-  allowReleaseAs:
-    CalculateNextVersionConfigParams["allowedReleaseAsCommitTypes"],
+  resolvedConfig: ResolveManualReleaseAsConfigParams,
+  isMonorepoMode: boolean,
 ): SemVer | undefined {
-  const releaseAsNote = triggerCommit.notes.find((n) =>
-    n.title.toLowerCase() === "release as" ||
-    n.title.toLowerCase() === "release-as"
-  );
-  if (!releaseAsNote) return undefined;
+  const { name, commitTypes, allowedReleaseAsCommitTypes } = resolvedConfig;
+  const parsed = extractReleaseAsFromCommit(triggerCommit);
+
+  const rawVersion = isMonorepoMode
+    ? (name ? parsed.workspaces.get(name) : undefined) ?? parsed.global
+    : parsed.global;
+  if (!rawVersion) return undefined;
 
   const isAllowed = isReleaseAsAllowed(
     triggerCommit.type,
-    allowReleaseAs,
+    allowedReleaseAsCommitTypes,
     commitTypes,
   );
   if (!isAllowed) {
@@ -138,11 +150,14 @@ function resolveManualReleaseAsVersion(
     return undefined;
   }
 
-  if (!canParse(releaseAsNote.text)) {
+  if (!canParse(rawVersion)) {
+    taskLogger.warn(
+      `Found release-as footer with invalid semver '${rawVersion}', ignoring`,
+    );
     return undefined;
   }
 
-  return parse(releaseAsNote.text);
+  return parse(rawVersion);
 }
 
 /**

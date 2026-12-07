@@ -101,7 +101,7 @@ Each phase is small, self-contained, and leaves `deno task check` passing with 0
        - Single-repo mode: `parsed.global`.
      - If `!rawVersion`, return `undefined` (avoid logging "not allowed" noise for unaffected workspaces).
      - Check `isReleaseAsAllowed(triggerCommit.type, allowedReleaseAsCommitTypes, commitTypes)`.
-     - Check `canParse(rawVersion)`: if invalid, log a clear message and return `undefined`; otherwise return `parse(rawVersion)`.
+     - Check `canParse(rawVersion)`: if invalid, log a warning via `taskLogger.warn` (without pushing to `failedNonCriticalTasks`) and return `undefined`; otherwise return `parse(rawVersion)`.
    - Fix line 86 log:
      ```ts
      taskLogger.info(

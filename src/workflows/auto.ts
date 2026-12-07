@@ -143,7 +143,7 @@ export async function executeAutoReleaseFlow(
     logger.stepStart(
       `${wsLabel}Starting: Resolve commits from trigger to last release`,
     );
-    const resolvedCommitsResult = await resolveCommitsFromTriggerToLastRelease(
+    const resolvedCommits = await resolveCommitsFromTriggerToLastRelease(
       provider,
       runSettings.inputs,
       wsConfig,
@@ -160,7 +160,7 @@ export async function executeAutoReleaseFlow(
     );
     await exportPreCalculateVersionVariables(
       provider,
-      resolvedCommitsResult.entries,
+      resolvedCommits,
       patternContext,
     );
     logger.debugStepFinish(
@@ -178,9 +178,11 @@ export async function executeAutoReleaseFlow(
     // Calculate version
     logger.stepStart(`${wsLabel}Starting: Calculate next version`);
     const nextVersion = calculateNextVersion(
-      resolvedCommitsResult,
+      resolvedCommits,
+      triggerContext.latestTriggerCommit.parsedCommit,
       wsConfig,
       currentVersion,
+      runSettings.isMonorepoMode,
     );
     logger.stepFinish(`${wsLabel}Finished: Calculate next version`);
 
@@ -256,7 +258,7 @@ export async function executeAutoReleaseFlow(
       `${wsLabel}Starting: Evaluate auto release flow trigger strategy`,
     );
     evaluateAutoReleaseFlowTriggerStrategy(
-      resolvedCommitsResult.entries,
+      resolvedCommits,
       wsConfig,
     );
     logger.stepFinish(
@@ -269,7 +271,7 @@ export async function executeAutoReleaseFlow(
     );
     const changelogReleaseResult = await generatePrepareChangelogReleaseContent(
       provider,
-      resolvedCommitsResult.entries,
+      resolvedCommits,
       runSettings.inputs,
       wsConfig,
       wsPatternContext,

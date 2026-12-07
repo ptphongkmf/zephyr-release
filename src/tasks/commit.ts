@@ -147,11 +147,6 @@ interface WorkingCommitEntry {
   committer: ProviderCommit["committer"];
 }
 
-export interface ResolvedCommitsResult {
-  resolvedTriggerCommit: Commit;
-  entries: ResolvedCommit[];
-}
-
 /** @throws {Error | SafeExit} */
 export async function resolveCommitsFromTriggerToLastRelease(
   provider: PlatformProvider,
@@ -159,7 +154,7 @@ export async function resolveCommitsFromTriggerToLastRelease(
   resolvedConfig: ResolveCommitsConfigParams,
   stopHashOverride?: string,
   pathFilter?: string,
-): Promise<ResolvedCommitsResult> {
+): Promise<ResolvedCommit[]> {
   const { triggerCommitHash } = inputs;
   const { commitTypes, maxCommitsToResolve, resolveUntilCommitHash } =
     resolvedConfig;
@@ -192,78 +187,11 @@ export async function resolveCommitsFromTriggerToLastRelease(
     dLogger.endGroup();
   });
 
-  taskLogger.info("Pre processing raw commits into working entries...");
-  const workingEntries = processRawCommits(rawCommits);
-
-  taskLogger.info("Parsing and filtering processed working commit entries...");
-  // Options is shallow merged with the library defaults
-  const commitParser = new CommitParser(
+  return parseAndFilterCommits(
+    rawCommits,
+    commitTypes,
     provider.getConventionalCommitParserOptions(),
   );
-
-  const allowedTypes = new Set(commitTypes.map((c) => c.type));
-
-  let resolvedTriggerCommit: Commit | undefined;
-  const parsedFilteredCommits: ResolvedCommit[] = [];
-
-  for (const entry of workingEntries) {
-    const commit = commitParser.parse(entry.message);
-
-    const type = commit.type?.toLowerCase();
-    const subject = commit.subject;
-    const isTypeAllowed = !!(type && allowedTypes.has(type));
-
-    if (entry.hash === triggerCommitHash && !entry.isVirtual) {
-      resolvedTriggerCommit = commit;
-    }
-
-    if (entry.isIgnored || !isTypeAllowed || !subject) continue;
-
-    const hasBreakingNote = commit.notes.some(
-      (n) =>
-        n.title === breakingChangeKeywords.space ||
-        n.title === breakingChangeKeywords.hyphen,
-    );
-    const isBreaking = !!commit.breaking || hasBreakingNote;
-
-    if (isBreaking && !hasBreakingNote) {
-      commit.notes.push({
-        title: breakingChangeKeywords.space,
-        text: subject,
-      });
-    }
-
-    parsedFilteredCommits.push({
-      ...commit,
-      hash: entry.hash,
-      type,
-      subject,
-      isBreaking,
-      author: entry.author,
-      committer: entry.committer,
-    });
-  }
-
-  if (!resolvedTriggerCommit) {
-    throw new Error(
-      `Critical Error: Trigger commit ${triggerCommitHash} not found after resolved commit entries`,
-    );
-  }
-
-  const resolvedCommits = Array.from(
-    filterRevertedCommitsSync(parsedFilteredCommits),
-  );
-
-  taskLogger.debugWrap((dLogger) => {
-    dLogger.startGroup("Final resolved (parsed and filtered) commits:");
-    dLogger.info(JSON.stringify(resolvedCommits, null, 2));
-    dLogger.endGroup();
-  });
-
-  return {
-    resolvedTriggerCommit,
-    entries: resolvedCommits,
-  };
 }
 
 /**
