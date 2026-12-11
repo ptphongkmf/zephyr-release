@@ -1,8 +1,8 @@
 /**
- * Per-workspace release data used in template contexts (e.g. `{{ releases }}`).
- * Each entry describes one workspace (or the single root repo in single-repo mode).
+ * Per-member release data used in template contexts (e.g. `{{ releases }}`).
+ * Each entry describes one workspace member (or the single root project/package/module in single-member mode).
  *
- * Populated during the workspace loop in review.prepare / review.publish / auto workflows.
+ * Populated during the member loop in review.prepare / review.publish / auto workflows.
  */
 export interface ReleaseContextEntry {
   name: string;

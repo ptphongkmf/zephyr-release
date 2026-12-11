@@ -144,7 +144,7 @@ export async function resolveConfig(
   );
   if (!resolvedFinalConfigResult.success) {
     throw new Error(
-      `\`${resolveConfig.name}\` failed!` +
+      `\`${resolveConfig.name}\` failed! ` +
         formatValibotIssues(resolvedFinalConfigResult.issues),
     );
   }

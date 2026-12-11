@@ -5,7 +5,7 @@ import { CommitTypeSchema } from "./modules/components/commit-type.ts";
 import { VersionFileSchema } from "./modules/components/version-file.ts";
 import { CommandHooksSchema } from "./modules/components/command-hook.ts";
 import { SEMVER_REGEX } from "../../constants/semver.ts";
-import { SINGLE_REPO_CONFIG_DEFAULTS } from "../../constants/defaults/config.ts";
+import { SINGLE_MEMBER_CONFIG_DEFAULTS } from "../../constants/defaults/config.ts";
 import { transformObjKeyToKebabCase } from "../../utils/transformers/object.ts";
 import { trimNonEmptyStringSchema } from "../string.ts";
 import { ReleaseFlows } from "../../constants/release-flows.ts";
@@ -58,15 +58,16 @@ export const BaseConfigSchema = v.object({
   name: v.pipe(
     v.optional(v.pipe(v.string(), v.trim())),
     v.metadata({
-      description: "Project name, available in string templates as {{ name }}.",
+      description:
+        "Project/package/module name, available in string templates as {{ name }}.",
     }),
   ),
   timeZone: v.pipe(
-    v.optional(TimeZoneSchema, SINGLE_REPO_CONFIG_DEFAULTS.timeZone),
+    v.optional(TimeZoneSchema, SINGLE_MEMBER_CONFIG_DEFAULTS.timeZone),
     v.metadata({
       description:
         "IANA timezone used to display times, available in string templates as {{ timeZone }}.\n" +
-        `Default: ${JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.timeZone)}`,
+        `Default: ${JSON.stringify(SINGLE_MEMBER_CONFIG_DEFAULTS.timeZone)}`,
     }),
   ),
   customStringPatterns: v.pipe(
@@ -81,23 +82,23 @@ export const BaseConfigSchema = v.object({
   ),
 
   releaseFlow: v.pipe(
-    v.optional(v.enum(ReleaseFlows), SINGLE_REPO_CONFIG_DEFAULTS.releaseFlow),
+    v.optional(v.enum(ReleaseFlows), SINGLE_MEMBER_CONFIG_DEFAULTS.releaseFlow),
     v.metadata({
       description: "Defines the release flow:\n" +
         '- "review": routes updates through a proposal (PR, MR, ...).\n' +
         '- "auto": bypasses the proposal and commits directly to the branch.\n' +
         'If choosing "auto", see `auto.triggerStrategy`.\n' +
-        `Default: ${JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.releaseFlow)}`,
+        `Default: ${JSON.stringify(SINGLE_MEMBER_CONFIG_DEFAULTS.releaseFlow)}`,
     }),
   ),
   review: v.optional(ReviewConfigSchema, {}),
   auto: v.optional(AutoConfigSchema, {}),
 
   initialVersion: v.pipe(
-    v.optional(initialVersionSchema, SINGLE_REPO_CONFIG_DEFAULTS.initialVersion),
+    v.optional(initialVersionSchema, SINGLE_MEMBER_CONFIG_DEFAULTS.initialVersion),
     v.metadata({
       description: initialVersionDesc +
-        `Default: ${JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.initialVersion)}`,
+        `Default: ${JSON.stringify(SINGLE_MEMBER_CONFIG_DEFAULTS.initialVersion)}`,
     }),
   ),
   versionFiles: v.pipe(
@@ -110,13 +111,13 @@ export const BaseConfigSchema = v.object({
   commitTypes: v.pipe(
     v.optional(
       commitTypesSchema,
-      SINGLE_REPO_CONFIG_DEFAULTS.commitTypes,
+      SINGLE_MEMBER_CONFIG_DEFAULTS.commitTypes,
     ),
     v.metadata({
       description: commitTypesDesc +
         `Default: ${
           JSON.stringify(
-            transformObjKeyToKebabCase(SINGLE_REPO_CONFIG_DEFAULTS.commitTypes),
+            transformObjKeyToKebabCase(SINGLE_MEMBER_CONFIG_DEFAULTS.commitTypes),
             null,
             2,
           )
@@ -124,11 +125,11 @@ export const BaseConfigSchema = v.object({
     }),
   ),
   maxCommitsToResolve: v.pipe(
-    v.optional(v.number(), SINGLE_REPO_CONFIG_DEFAULTS.maxCommitsToResolve),
+    v.optional(v.number(), SINGLE_MEMBER_CONFIG_DEFAULTS.maxCommitsToResolve),
     v.metadata({
       description:
         "The maximum number of commits allowed to resolve, the rest will be truncated.\n" +
-        `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.maxCommitsToResolve}`,
+        `Default: ${SINGLE_MEMBER_CONFIG_DEFAULTS.maxCommitsToResolve}`,
     }),
   ),
   resolveUntilCommitHash: v.pipe(
@@ -144,12 +145,12 @@ export const BaseConfigSchema = v.object({
   allowedReleaseAsCommitTypes: v.pipe(
     v.optional(
       allowedReleaseAsCommitTypesSchema,
-      SINGLE_REPO_CONFIG_DEFAULTS.allowedReleaseAsCommitTypes,
+      SINGLE_MEMBER_CONFIG_DEFAULTS.allowedReleaseAsCommitTypes,
     ),
     v.metadata({
       description: allowedReleaseAsCommitTypesDesc +
         `Default: ${
-          JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.allowedReleaseAsCommitTypes)
+          JSON.stringify(SINGLE_MEMBER_CONFIG_DEFAULTS.allowedReleaseAsCommitTypes)
         }`,
       examples: ["<COMMIT_TYPES>", ["<COMMIT_TYPES>", "chore", "ci", "cd"]],
     }),

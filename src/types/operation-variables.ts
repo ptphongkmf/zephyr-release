@@ -10,8 +10,8 @@ export type OperationVariables =
   & Omit<InputsOutput, "token" | "sourceMode">
   & {
     // Base operation variables
+    rawSourceMode: string;
     sourceMode: string;
-    internalSourceMode: string;
 
     parsedTriggerCommit: string;
     parsedTriggerCommitList: string;
@@ -43,8 +43,8 @@ export type OperationVariables =
     outcome: OperationOutcome;
 
     // Dynamic operation variables
-    config: string;
-    internalConfig: string;
+    rawRootConfig: string;
+    rootConfig: string;
 
     patternContext: string;
     proposalId?: string;
@@ -53,8 +53,8 @@ export type OperationVariables =
 export type BaseOperationVariables = Pick<
   OperationVariables,
   | keyof Omit<InputsOutput, "token" | "sourceMode">
+  | "rawSourceMode"
   | "sourceMode"
-  | "internalSourceMode"
   | "parsedTriggerCommit"
   | "parsedTriggerCommitList"
   | "workingBranchName"
@@ -68,8 +68,8 @@ export type BaseOperationVariables = Pick<
 
 export type DynamicOperationVariables = Pick<
   OperationVariables,
-  | "config"
-  | "internalConfig"
+  | "rawRootConfig"
+  | "rootConfig"
   | "patternContext"
   | "proposalId"
 >;
@@ -118,29 +118,29 @@ export type FinalOperationVariables = Pick<OperationVariables, "outcome">;
 
 // --- Workspace-aware variables ---
 
-export interface WorkspaceVariableData {
-  /** Sanitized workspace name */
+export interface WorkspaceMemberVariableData {
+  /** Workspace member name */
   name: string;
   /** Formatted next version (e.g. "1.2.3") */
   nextVersion: string;
   /** Resolved tag name (e.g. "core-v1.2.3") */
   tagName: string;
-  /** Relative path from repo root */
-  path: string;
+  /** Relative path from workspace root */
+  relativePath: string;
 }
 
 /**
  * Variables exported once per operation for workspace summary.
- * In monorepo mode, these give downstream consumers a structured view
- * of all workspaces and their resolved versions.
+ * In multi-member mode (monorepo), these give downstream consumers a structured view
+ * of all workspace members and their resolved versions.
  */
 export interface WorkspaceSummaryVariables {
-  /** "true" in monorepo mode, "false" otherwise */
-  isMonorepo: string;
-  /** Current workspace name (set during per-workspace phases) */
+  /** "true" in multi-member mode (monorepo), "false" otherwise */
+  isMultiMember: string;
+  /** Current workspace member name (set during per-member phases) */
   name: string;
-  /** JSON array of all workspace variable data */
-  workspaces: string;
-  /** JSON array of affected workspace names */
-  affectedWorkspaces: string;
+  /** JSON array of all workspace member variable data */
+  workspaceMembers: string;
+  /** JSON array of affected workspace member names */
+  affectedWorkspaceMembers: string;
 }

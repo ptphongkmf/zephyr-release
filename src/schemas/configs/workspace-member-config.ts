@@ -22,7 +22,7 @@ import { AutoConfigWorkspaceMemberSchema } from "./modules/auto-config.ts";
 import { CommandHooksWorkspaceMemberSchema } from "./modules/components/command-hook.ts";
 import { trimNonEmptyStringSchema } from "../string.ts";
 
-// Cherry-pick from BaseCoreConfigSchema — include per-workspace fields only
+// Cherry-pick from BaseConfigSchema - include per-member fields only
 // OMIT: releaseFlow, timeZone, customStringPatterns, maxCommitsToResolve,
 //       resolveUntilCommitHash (these are global)
 // INCLUDE: name (REQUIRED), review, auto, initialVersion, versionFiles,
@@ -56,24 +56,24 @@ export const WorkspaceMemberConfigSchema = v.pipe(
         }),
       ),
 
-      // Optional display title for the workspace section heading in the proposal body.
+      // Optional display title for the member section heading in the proposal body.
       // If omitted, the `name` value is used as the heading.
       title: v.pipe(
         v.optional(trimNonEmptyStringSchema),
         v.metadata({
           description:
-            "Display title for this workspace's section heading in the release proposal body.\n" +
+            "Display title for this workspace member's section heading in the release proposal body.\n" +
             "The proposal body always uses this value as the heading; falls back to `name` if not set.\n" +
             "Does not affect tags, env vars, branch names, or any other computed value.",
         }),
       ),
 
-      // Per-workspace review overrides
-      // PRs are always grouped globally even in monorepo mode, so PR-level configs are root-only.
+      // Per-member review overrides
+      // PRs are always grouped globally even in multi-member mode, so PR-level configs are root-only.
       review: v.optional(ReviewConfigWorkspaceMemberSchema),
       auto: v.optional(AutoConfigWorkspaceMemberSchema),
 
-      // Per-workspace overrides (partially inherit from root via deepMerge)
+      // Per-member overrides (partially inherit from root via deepMerge)
       initialVersion: v.pipe(
         v.optional(initialVersionSchema),
         v.metadata({
@@ -84,7 +84,7 @@ export const WorkspaceMemberConfigSchema = v.pipe(
         versionFilesSchema,
         v.metadata({
           description:
-            "Note: Unlike other fields, version files DO NOT inherit from root, they are required per-workspace.\n" +
+            "Note: Unlike other fields, version files DO NOT inherit from root, they are required per workspace member.\n" +
             versionFilesDesc,
         }),
       ),
@@ -113,16 +113,16 @@ export const WorkspaceMemberConfigSchema = v.pipe(
       tag: v.optional(TagConfigWorkspaceMemberSchema),
       release: v.optional(ReleaseConfigWorkspaceMemberSchema),
 
-      // Per-workspace command hooks (merged with root via deepMerge — field-level inheritance)
-      // Hooks that fire per-workspace: preCalculateVersion, postCalculateVersion,
+      // Per-member command hooks (merged with root via deepMerge - field-level inheritance)
+      // Hooks that fire per-member: preCalculateVersion, postCalculateVersion,
       // preTag, preRelease, postRelease
       // Hooks that fire globally only (omitted here): preRun, preCommit, postCommit, postProposal, postRun
       commandHooks: v.pipe(
         v.optional(CommandHooksWorkspaceMemberSchema),
         v.metadata({
           description:
-            "Per-workspace command hook overrides. Merged with root command-hooks via field-level inheritance.\n" +
-            "Only per-workspace hooks are used (preCalculateVersion, postCalculateVersion, preTag, preRelease, postRelease).\n" +
+            "Per-member command hook overrides. Merged with root command-hooks via field-level inheritance.\n" +
+            "Only per-member hooks are used (preCalculateVersion, postCalculateVersion, preTag, preRelease, postRelease).\n" +
             "Global hooks (preRun, preCommit, postCommit, postProposal, postRun) are strictly root-only.",
         }),
       ),
@@ -131,7 +131,7 @@ export const WorkspaceMemberConfigSchema = v.pipe(
   v.metadata({
     title: "Zephyr Release workspace member configuration",
     description:
-      "Configuration for an individual workspace member in a monorepo.",
+      "Configuration for an individual workspace member in multi-member mode (monorepo).",
   }),
 );
 

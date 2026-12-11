@@ -1,6 +1,6 @@
 import * as v from "@valibot/valibot";
 import { DOCS_EXT_REF_TOKEN } from "../../token.ts";
-import { SINGLE_REPO_CONFIG_DEFAULTS } from "../../../constants/defaults/config.ts";
+import { SINGLE_MEMBER_CONFIG_DEFAULTS } from "../../../constants/defaults/config.ts";
 import { trimNonEmptyStringSchema } from "../../string.ts";
 import {
   CommitGroupModes,
@@ -14,8 +14,8 @@ const changelogWriteToFileDesc =
 
 const changelogPathSchema = trimNonEmptyStringSchema;
 const changelogPathDesc =
-  "Path to the file where the generated changelog will be written to, relative to the project root.\n" +
-  "In monorepo mode, this path is relative to the workspace directory (auto-prepended with the workspace path key).\n" +
+  "Path to the file where the generated changelog will be written to, relative to the workspace/repository root.\n" +
+  "In multi-member mode (monorepo), this path is relative to the workspace member directory (auto-prepended with the workspace member path key).\n" +
   `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional \n`;
 
 const changelogCommitGroupModeSchema = v.enum(CommitGroupModes);
@@ -97,22 +97,22 @@ export const ChangelogConfigSchema = v.pipe(
     writeToFile: v.pipe(
       v.optional(
         changelogWriteToFileSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.changelog.writeToFile,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.writeToFile,
       ),
       v.metadata({
         description: changelogWriteToFileDesc +
-          `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.changelog.writeToFile}`,
+          `Default: ${SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.writeToFile}`,
       }),
     ),
     path: v.pipe(
       v.optional(
         changelogPathSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.changelog.path,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.path,
       ),
       v.metadata({
         description: changelogPathDesc +
           `Default: ${
-            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.changelog.path)
+            JSON.stringify(SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.path)
           }`,
       }),
     ),
@@ -120,13 +120,13 @@ export const ChangelogConfigSchema = v.pipe(
     commitGroupMode: v.pipe(
       v.optional(
         changelogCommitGroupModeSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.changelog.commitGroupMode,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.commitGroupMode,
       ),
       v.metadata({
         description: changelogCommitGroupModeDesc +
           `Default: ${
             JSON.stringify(
-              SINGLE_REPO_CONFIG_DEFAULTS.changelog.commitGroupMode,
+              SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.commitGroupMode,
             )
           }`,
       }),
@@ -134,13 +134,13 @@ export const ChangelogConfigSchema = v.pipe(
     commitSortOrder: v.pipe(
       v.optional(
         changelogCommitSortOrderSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.changelog.commitSortOrder,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.commitSortOrder,
       ),
       v.metadata({
         description: changelogCommitSortOrderDesc +
           `Default: ${
             JSON.stringify(
-              SINGLE_REPO_CONFIG_DEFAULTS.changelog.commitSortOrder,
+              SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.commitSortOrder,
             )
           }`,
       }),
@@ -149,13 +149,13 @@ export const ChangelogConfigSchema = v.pipe(
     fileHeaderTemplate: v.pipe(
       v.optional(
         changelogFileHeaderTemplateSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.changelog.fileHeaderTemplate,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.fileHeaderTemplate,
       ),
       v.metadata({
         description: changelogFileHeaderTemplateDesc +
           `Default: ${
             JSON.stringify(
-              SINGLE_REPO_CONFIG_DEFAULTS.changelog.fileHeaderTemplate,
+              SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.fileHeaderTemplate,
             )
           }`,
       }),
@@ -166,19 +166,19 @@ export const ChangelogConfigSchema = v.pipe(
         description:
           "Path to text file containing changelog file header. Overrides `fileHeaderTemplate` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
     fileReleaseTemplate: v.pipe(
       v.optional(
         changelogFileReleaseTemplateSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.changelog.fileReleaseTemplate,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.fileReleaseTemplate,
       ),
       v.metadata({
         description: changelogFileReleaseTemplateDesc +
           `Default: ${
             JSON.stringify(
-              SINGLE_REPO_CONFIG_DEFAULTS.changelog.fileReleaseTemplate,
+              SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.fileReleaseTemplate,
             )
           }`,
       }),
@@ -189,7 +189,7 @@ export const ChangelogConfigSchema = v.pipe(
         description:
           "Path to text file containing changelog release template. Overrides `fileReleaseTemplate` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
     fileFooterTemplate: v.pipe(
@@ -206,20 +206,20 @@ export const ChangelogConfigSchema = v.pipe(
         description:
           "Path to text file containing changelog file footer. Overrides `fileFooterTemplate` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
 
     releaseHeaderTemplate: v.pipe(
       v.optional(
         changelogReleaseHeaderTemplateSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseHeaderTemplate,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.releaseHeaderTemplate,
       ),
       v.metadata({
         description: changelogReleaseHeaderTemplateDesc +
           `Default: ${
             JSON.stringify(
-              SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseHeaderTemplate,
+              SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.releaseHeaderTemplate,
             )
           }`,
       }),
@@ -230,19 +230,19 @@ export const ChangelogConfigSchema = v.pipe(
         description:
           "Path to text file containing changelog release header. Overrides `releaseHeaderTemplate` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
     releaseSectionHeadingTemplate: v.pipe(
       v.optional(
         changelogReleaseSectionHeadingTemplateSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseSectionHeadingTemplate,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.releaseSectionHeadingTemplate,
       ),
       v.metadata({
         description: changelogReleaseSectionHeadingTemplateDesc +
           `Default: ${
             JSON.stringify(
-              SINGLE_REPO_CONFIG_DEFAULTS.changelog
+              SINGLE_MEMBER_CONFIG_DEFAULTS.changelog
                 .releaseSectionHeadingTemplate,
             )
           }`,
@@ -254,19 +254,19 @@ export const ChangelogConfigSchema = v.pipe(
         description:
           "Path to text file containing changelog release section heading template. Overrides `releaseSectionHeadingTemplate` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
     releaseSectionEntryTemplate: v.pipe(
       v.optional(
         changelogReleaseSectionEntryTemplateSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseSectionEntryTemplate,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.releaseSectionEntryTemplate,
       ),
       v.metadata({
         description: changelogReleaseSectionEntryTemplateDesc +
           `Default: ${
             JSON.stringify(
-              SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseSectionEntryTemplate,
+              SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.releaseSectionEntryTemplate,
             )
           }`,
       }),
@@ -277,19 +277,19 @@ export const ChangelogConfigSchema = v.pipe(
         description:
           "Path to text file containing changelog release section entry template. Overrides `releaseSectionEntryTemplate` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
     releaseBreakingSectionHeading: v.pipe(
       v.optional(
         changelogReleaseBreakingSectionHeadingSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseBreakingSectionHeading,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.releaseBreakingSectionHeading,
       ),
       v.metadata({
         description: changelogReleaseBreakingSectionHeadingDesc +
           `Default: ${
             JSON.stringify(
-              SINGLE_REPO_CONFIG_DEFAULTS.changelog
+              SINGLE_MEMBER_CONFIG_DEFAULTS.changelog
                 .releaseBreakingSectionHeading,
             )
           }`,
@@ -298,14 +298,14 @@ export const ChangelogConfigSchema = v.pipe(
     releaseBreakingSectionEntryTemplate: v.pipe(
       v.optional(
         changelogReleaseBreakingSectionEntryTemplateSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.changelog
+        SINGLE_MEMBER_CONFIG_DEFAULTS.changelog
           .releaseBreakingSectionEntryTemplate,
       ),
       v.metadata({
         description: changelogReleaseBreakingSectionEntryTemplateDesc +
           `Default: ${
             JSON.stringify(
-              SINGLE_REPO_CONFIG_DEFAULTS.changelog
+              SINGLE_MEMBER_CONFIG_DEFAULTS.changelog
                 .releaseBreakingSectionEntryTemplate,
             )
           }`,
@@ -317,7 +317,7 @@ export const ChangelogConfigSchema = v.pipe(
         description:
           "Path to text file containing changelog release breaking section entry template. Overrides `releaseBreakingSectionEntryTemplate` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
     releaseBodyOverride: v.pipe(
@@ -335,7 +335,7 @@ export const ChangelogConfigSchema = v.pipe(
         description:
           "Path to text file containing changelog release body override, will take precedence over `releaseBodyOverride`.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
     releaseFooterTemplate: v.pipe(
@@ -352,7 +352,7 @@ export const ChangelogConfigSchema = v.pipe(
         description:
           "Path to text file containing changelog release footer. Overrides `releaseFooterTemplate` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
 
@@ -369,19 +369,19 @@ export const ChangelogConfigSchema = v.pipe(
         description:
           "Path to text file containing alternative changelog release header. Overrides `releaseHeaderTemplateAlt` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
     releaseSectionHeadingTemplateAlt: v.pipe(
       v.optional(
         changelogReleaseSectionHeadingTemplateAltSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseSectionHeadingTemplateAlt,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.releaseSectionHeadingTemplateAlt,
       ),
       v.metadata({
         description: changelogReleaseSectionHeadingTemplateAltDesc +
           `Default: ${
             JSON.stringify(
-              SINGLE_REPO_CONFIG_DEFAULTS.changelog
+              SINGLE_MEMBER_CONFIG_DEFAULTS.changelog
                 .releaseSectionHeadingTemplateAlt,
             )
           }`,
@@ -393,7 +393,7 @@ export const ChangelogConfigSchema = v.pipe(
         description:
           "Path to text file containing alternative changelog release section heading template. Overrides `releaseSectionHeadingTemplateAlt` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
     releaseSectionEntryTemplateAlt: v.pipe(
@@ -409,7 +409,7 @@ export const ChangelogConfigSchema = v.pipe(
         description:
           "Path to text file containing alternative changelog release section entry template. Overrides `releaseSectionEntryTemplateAlt` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
     releaseBreakingSectionHeadingAlt: v.pipe(
@@ -432,7 +432,7 @@ export const ChangelogConfigSchema = v.pipe(
         description:
           "Path to text file containing alternative changelog release breaking section entry template. Overrides `releaseBreakingSectionEntryTemplateAlt` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
     releaseBodyOverrideAlt: v.pipe(
@@ -448,7 +448,7 @@ export const ChangelogConfigSchema = v.pipe(
         description:
           "Path to text file containing alternative changelog release body override. Overrides `releaseBodyOverrideAlt` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
     releaseFooterTemplateAlt: v.pipe(
@@ -464,7 +464,7 @@ export const ChangelogConfigSchema = v.pipe(
         description:
           "Path to text file containing alternative changelog release footer. Overrides `releaseFooterTemplateAlt` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
   }),

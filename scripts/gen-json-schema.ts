@@ -5,10 +5,10 @@ import traverse, {
   type SyncMutationFunction,
 } from "@json-schema-tools/traverse";
 import {
-  ConfigSchema,
   ROOT_VERSION_FILES_FORBIDDEN_MSG,
   ROOT_VERSION_FILES_REQUIRED_MSG,
-} from "../src/schemas/configs/config.ts";
+  RootConfigSchema,
+} from "../src/schemas/configs/root-config.ts";
 import { TimeZoneSchema } from "../src/schemas/configs/modules/components/timezone.ts";
 import { DOCS_EXT_REF_TOKEN } from "../src/schemas/token.ts";
 
@@ -38,7 +38,7 @@ const SCHEMA_CONFIG: GenJsonSchemaConfig[] = [
 const DOCS_REF_URL = "https://github.com/ptphongkmf/zephyr-release/blob/main";
 
 // Config JSON schema based on valibot schema
-const configSchema = toJsonSchema(ConfigSchema, {
+const configSchema = toJsonSchema(RootConfigSchema, {
   typeMode: "input",
   definitions: { timeZone: TimeZoneSchema },
   ignoreActions: ["trim", "safe_integer", "to_lower_case"],
@@ -50,7 +50,7 @@ const configSchema = toJsonSchema(ConfigSchema, {
       if (ctx.valibotAction.message === ROOT_VERSION_FILES_REQUIRED_MSG) {
         return {
           ...ctx.jsonSchema,
-          if: { not: { required: ["workspace"] } },
+          if: { not: { required: ["workspaceMembers"] } },
           then: { required: ["versionFiles"] },
           else: { properties: { versionFiles: false } },
         };

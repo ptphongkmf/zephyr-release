@@ -314,7 +314,7 @@ export function parseAndFilterCommits(
   );
 
   taskLogger.debugWrap((dLogger) => {
-    dLogger.startGroup("Final resolved (parsed and filtered) commits:");
+    dLogger.startGroup("Final resolved commits (parsed and filtered):");
     dLogger.info(JSON.stringify(resolvedCommits, null, 2));
     dLogger.endGroup();
   });

@@ -1,6 +1,6 @@
 import * as v from "@valibot/valibot";
 import { DOCS_EXT_REF_TOKEN } from "../../token.ts";
-import { SINGLE_REPO_CONFIG_DEFAULTS } from "../../../constants/defaults/config.ts";
+import { SINGLE_MEMBER_CONFIG_DEFAULTS } from "../../../constants/defaults/config.ts";
 import { trimNonEmptyStringSchema } from "../../string.ts";
 
 const commitConfigDesc = "Configuration specific to commits.";
@@ -23,7 +23,7 @@ export const CommitConfigSchema = v.pipe(
       v.metadata({
         description:
           "Additional local changes to include in the commit (add, modify, or delete files). Accepts a path or an array of paths/globs. " +
-          'Paths are relative to the repo root. To include all changes, use a glob such as "**/*".',
+          'Paths are relative to the workspace/repository root. To include all changes, use a glob such as "**/*".',
         examples: [["some/path"], ["src/release-artifacts/*"], ["**/*"]],
       }),
     ),
@@ -31,7 +31,7 @@ export const CommitConfigSchema = v.pipe(
     headerTemplate: v.pipe(
       v.optional(
         trimNonEmptyStringSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.commit.headerTemplate,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.commit.headerTemplate,
       ),
       v.metadata({
         description:
@@ -40,7 +40,7 @@ export const CommitConfigSchema = v.pipe(
           "for GitHub, GitLab, and Bitbucket).\n" +
           "Allowed patterns to use are: all fixed and dynamic string patterns.\n" +
           `Default: ${
-            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.commit.headerTemplate)
+            JSON.stringify(SINGLE_MEMBER_CONFIG_DEFAULTS.commit.headerTemplate)
           }`,
       }),
     ),
@@ -50,7 +50,7 @@ export const CommitConfigSchema = v.pipe(
         description:
           "Path to text file containing commit header template. Overrides `headerTemplate` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
 
@@ -70,7 +70,7 @@ export const CommitConfigSchema = v.pipe(
         description:
           "Path to text file containing commit body template. Overrides `bodyTemplate` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
 
@@ -90,7 +90,7 @@ export const CommitConfigSchema = v.pipe(
         description:
           "Path to text file containing commit footer template. Overrides `footerTemplate` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
   }),
