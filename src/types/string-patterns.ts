@@ -11,7 +11,7 @@ export type FixedBaseStringPattern =
   // Configuration
   | "timeZone"
   // Run context
-  | "isMonorepo";
+  | "isMultiMember";
 
 export type FixedDatetimeStringPattern =
   | "timestamp"

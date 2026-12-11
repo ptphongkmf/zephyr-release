@@ -1,6 +1,6 @@
 import * as v from "@valibot/valibot";
 import { DOCS_EXT_REF_TOKEN } from "../../token.ts";
-import { SINGLE_REPO_CONFIG_DEFAULTS } from "../../../constants/defaults/config.ts";
+import { SINGLE_MEMBER_CONFIG_DEFAULTS } from "../../../constants/defaults/config.ts";
 import { trimNonEmptyStringSchema } from "../../string.ts";
 
 const releaseCreateReleaseSchema = v.boolean();
@@ -35,53 +35,53 @@ export const ReleaseConfigSchema = v.pipe(
     createRelease: v.pipe(
       v.optional(
         releaseCreateReleaseSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.release.createRelease,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.release.createRelease,
       ),
       v.metadata({
         description: releaseCreateReleaseDesc +
-          `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.release.createRelease}`,
+          `Default: ${SINGLE_MEMBER_CONFIG_DEFAULTS.release.createRelease}`,
       }),
     ),
     prerelease: v.pipe(
       v.optional(
         releasePrereleaseSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.release.prerelease,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.release.prerelease,
       ),
       v.metadata({
         description: releasePrereleaseDesc +
-          `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.release.prerelease}`,
+          `Default: ${SINGLE_MEMBER_CONFIG_DEFAULTS.release.prerelease}`,
       }),
     ),
     draft: v.pipe(
       v.optional(
         releaseDraftSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.release.draft,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.release.draft,
       ),
       v.metadata({
         description: releaseDraftDesc +
-          `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.release.draft}`,
+          `Default: ${SINGLE_MEMBER_CONFIG_DEFAULTS.release.draft}`,
       }),
     ),
     setLatest: v.pipe(
       v.optional(
         releaseSetLatestSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.release.setLatest,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.release.setLatest,
       ),
       v.metadata({
         description: releaseSetLatestDesc +
-          `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.release.setLatest}`,
+          `Default: ${SINGLE_MEMBER_CONFIG_DEFAULTS.release.setLatest}`,
       }),
     ),
 
     titleTemplate: v.pipe(
       v.optional(
         releaseTitleTemplateSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.release.titleTemplate,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.release.titleTemplate,
       ),
       v.metadata({
         description: releaseTitleTemplateDesc +
           `Default: ${
-            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.release.titleTemplate)
+            JSON.stringify(SINGLE_MEMBER_CONFIG_DEFAULTS.release.titleTemplate)
           }`,
       }),
     ),
@@ -91,7 +91,7 @@ export const ReleaseConfigSchema = v.pipe(
         description:
           "Path to text file containing release title template. Overrides `titleTemplate` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
     headerTemplate: v.pipe(
@@ -108,18 +108,18 @@ export const ReleaseConfigSchema = v.pipe(
         description:
           "Path to text file containing release header template. Overrides `headerTemplate` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
     bodyTemplate: v.pipe(
       v.optional(
         releaseBodyTemplateSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.release.bodyTemplate,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.release.bodyTemplate,
       ),
       v.metadata({
         description: releaseBodyTemplateDesc +
           `Default: ${
-            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.release.bodyTemplate)
+            JSON.stringify(SINGLE_MEMBER_CONFIG_DEFAULTS.release.bodyTemplate)
           }`,
       }),
     ),
@@ -129,7 +129,7 @@ export const ReleaseConfigSchema = v.pipe(
         description:
           "Path to text file containing release body template. Overrides `bodyTemplate` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
     footerTemplate: v.pipe(
@@ -146,7 +146,7 @@ export const ReleaseConfigSchema = v.pipe(
         description:
           "Path to text file containing release footer template. Overrides `footerTemplate` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
 

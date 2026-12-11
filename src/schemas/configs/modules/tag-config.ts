@@ -2,8 +2,8 @@ import * as v from "@valibot/valibot";
 import { DOCS_EXT_REF_TOKEN } from "../../token.ts";
 import { trimNonEmptyStringSchema } from "../../string.ts";
 import {
-  MONOREPO_CONFIG_DEFAULTS,
-  SINGLE_REPO_CONFIG_DEFAULTS,
+  MULTI_MEMBER_CONFIG_DEFAULTS,
+  SINGLE_MEMBER_CONFIG_DEFAULTS,
 } from "../../../constants/defaults/config.ts";
 import { TagTypeOptions } from "../../../constants/release-tag-options.ts";
 import { TaggerSchema } from "./components/tagger.ts";
@@ -35,25 +35,25 @@ const tagConfigDesc = "Configuration specific to tags.";
 export const TagConfigSchema = v.pipe(
   v.object({
     createTag: v.pipe(
-      v.optional(createTagSchema, SINGLE_REPO_CONFIG_DEFAULTS.tag.createTag),
+      v.optional(createTagSchema, SINGLE_MEMBER_CONFIG_DEFAULTS.tag.createTag),
       v.metadata({
         description: createTagDesc +
-          `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.tag.createTag}`,
+          `Default: ${SINGLE_MEMBER_CONFIG_DEFAULTS.tag.createTag}`,
       }),
     ),
 
     // No Valibot default here so an omitted root `tag.nameTemplate` stays
-    // undefined in ConfigOutput, allowing workspace-resolver.ts to apply the
-    // mode-specific default (SINGLE_REPO_CONFIG_DEFAULTS vs MONOREPO_CONFIG_DEFAULTS).
+    // undefined in RootConfigOutput, allowing workspace-member-resolver.ts to apply the
+    // mode-specific default (SINGLE_MEMBER_CONFIG_DEFAULTS vs MULTI_MEMBER_CONFIG_DEFAULTS).
     nameTemplate: v.pipe(
       v.optional(nameTemplateSchema),
       v.metadata({
         description: nameTemplateDesc +
           `Default: ${
-            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.tag.nameTemplate)
-          } (single-repo) or ${
-            JSON.stringify(MONOREPO_CONFIG_DEFAULTS.tag.nameTemplate)
-          } (monorepo)`,
+            JSON.stringify(SINGLE_MEMBER_CONFIG_DEFAULTS.tag.nameTemplate)
+          } (single-member) or ${
+            JSON.stringify(MULTI_MEMBER_CONFIG_DEFAULTS.tag.nameTemplate)
+          } (multi-member)`,
       }),
     ),
     matchPatterns: v.pipe(
@@ -79,22 +79,22 @@ export const TagConfigSchema = v.pipe(
     ),
 
     type: v.pipe(
-      v.optional(tagTypeSchema, SINGLE_REPO_CONFIG_DEFAULTS.tag.type),
+      v.optional(tagTypeSchema, SINGLE_MEMBER_CONFIG_DEFAULTS.tag.type),
       v.metadata({
         description: tagTypeDesc +
-          `Default: ${JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.tag.type)}`,
+          `Default: ${JSON.stringify(SINGLE_MEMBER_CONFIG_DEFAULTS.tag.type)}`,
       }),
     ),
 
     messageTemplate: v.pipe(
       v.optional(
         messageTemplateSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.tag.messageTemplate,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.tag.messageTemplate,
       ),
       v.metadata({
         description: messageTemplateDesc +
           `Default: ${
-            JSON.stringify(SINGLE_REPO_CONFIG_DEFAULTS.tag.messageTemplate)
+            JSON.stringify(SINGLE_MEMBER_CONFIG_DEFAULTS.tag.messageTemplate)
           }`,
       }),
     ),
@@ -104,7 +104,7 @@ export const TagConfigSchema = v.pipe(
         description:
           "Path to text file containing Git annotated or signed tag message template. Overrides `messageTemplate` when both are provided.\n" +
           `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional\n` +
-          "This path is always relative to the repository root, even in monorepo mode.",
+          "This path is always relative to the workspace/repository root, even in multi-member mode (monorepo).",
       }),
     ),
 
@@ -139,7 +139,7 @@ export const TagConfigWorkspaceMemberSchema = v.pipe(
         v.metadata({
           description: nameTemplateDesc +
             `Default: inherit from root, or ${
-              JSON.stringify(MONOREPO_CONFIG_DEFAULTS.tag.nameTemplate)
+              JSON.stringify(MULTI_MEMBER_CONFIG_DEFAULTS.tag.nameTemplate)
             } if not set at root`,
         }),
       ),

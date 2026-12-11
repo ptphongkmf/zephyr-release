@@ -111,28 +111,13 @@ Default: `inherit from root`
 
 Override review/proposal behavior for this workspace. Accepts the following per-workspace properties:
 
-- [Properties](#properties)
-  - [name (Required)](#name-required)
-  - [title (Optional)](#title-optional)
-  - [review (Optional)](#review-optional)
-    - [review \> member-header-template (Optional)](#review--member-header-template-optional)
-    - [review \> member-header-template-path (Optional)](#review--member-header-template-path-optional)
-    - [review \> member-body-template (Optional)](#review--member-body-template-optional)
-    - [review \> member-body-template-path (Optional)](#review--member-body-template-path-optional)
-    - [review \> member-footer-template (Optional)](#review--member-footer-template-optional)
-    - [review \> member-footer-template-path (Optional)](#review--member-footer-template-path-optional)
-  - [auto (Optional)](#auto-optional)
-  - [initial-version (Optional)](#initial-version-optional)
-  - [version-files (Required)](#version-files-required)
-  - [commit-types (Optional)](#commit-types-optional)
-  - [allowed-release-as-commit-types (Optional)](#allowed-release-as-commit-types-optional)
-  - [bump-strategy (Optional)](#bump-strategy-optional)
-  - [changelog (Optional)](#changelog-optional)
-  - [commit (Optional)](#commit-optional)
-  - [tag (Optional)](#tag-optional)
-    - [tag \> name-template (Optional)](#tag--name-template-optional)
-  - [release (Optional)](#release-optional)
-  - [command-hooks (Optional)](#command-hooks-optional)
+<!-- no toc -->
+- [`review > member-header-template`](#review--member-header-template-optional)
+- [`review > member-header-template-path`](#review--member-header-template-path-optional)
+- [`review > member-body-template`](#review--member-body-template-optional)
+- [`review > member-body-template-path`](#review--member-body-template-path-optional)
+- [`review > member-footer-template`](#review--member-footer-template-optional)
+- [`review > member-footer-template-path`](#review--member-footer-template-path-optional)
 
 [⬆ Back to top](#table-of-content)
 

@@ -8,8 +8,9 @@ export const VersionFileSchema = v.object({
   path: v.pipe(
     trimNonEmptyStringSchema,
     v.metadata({
-      description: "Path to the version file, relative to the project root.\n" +
-        "In monorepo mode, this path is relative to the workspace directory (auto-prepended with the workspace path key).\n" +
+      description:
+        "Path to the version file, relative to the workspace/repository root.\n" +
+        "In multi-member mode (monorepo), this path is relative to the workspace member directory (auto-prepended with the workspace member path key).\n" +
         `To customize whether this file is fetched locally or remotely, see source mode: ${DOCS_EXT_REF_TOKEN}/docs/input-options.md#source-mode-optional`,
     }),
   ),

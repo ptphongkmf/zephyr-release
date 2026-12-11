@@ -1,8 +1,8 @@
 import type { Commit } from "conventional-commits-parser";
 import type { ProviderInputs } from "./providers/inputs.ts";
-import type { ConfigOutput } from "../schemas/configs/config.ts";
+import type { RootConfigOutput } from "../schemas/configs/root-config.ts";
 import type { InputsOutput } from "../schemas/inputs/inputs.ts";
-import type { ResolvedWorkspace } from "./workspace-context.ts";
+import type { ResolvedWorkspaceMember } from "./workspace-member.ts";
 
 export interface OperationTriggerContext {
   latestTriggerCommit: { parsedCommit: Commit; treeHash: string };
@@ -13,8 +13,8 @@ export interface OperationTriggerContext {
 export interface OperationRunSettings {
   rawInputs: ProviderInputs;
   inputs: InputsOutput;
-  rawConfig: object;
-  config: ConfigOutput;
-  isMonorepoMode: boolean;
-  workspaces: ResolvedWorkspace[];
+  rawRootConfig: object;
+  rootConfig: RootConfigOutput;
+  isMultiMember: boolean;
+  workspaceMembers: ResolvedWorkspaceMember[];
 }

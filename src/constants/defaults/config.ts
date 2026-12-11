@@ -10,7 +10,7 @@ import { ReleaseFlows } from "../release-flows.ts";
 import { TagTypeOptions } from "../release-tag-options.ts";
 import type { BumpRuleInput } from "../../schemas/configs/modules/components/bump-rule-core.ts";
 
-export const SINGLE_REPO_CONFIG_DEFAULTS = {
+export const SINGLE_MEMBER_CONFIG_DEFAULTS = {
   timeZone: "UTC",
   releaseFlow: ReleaseFlows.review,
   review: {
@@ -109,14 +109,14 @@ export const SINGLE_REPO_CONFIG_DEFAULTS = {
   },
 };
 
-export const MONOREPO_CONFIG_DEFAULTS = {
-  ...SINGLE_REPO_CONFIG_DEFAULTS,
+export const MULTI_MEMBER_CONFIG_DEFAULTS = {
+  ...SINGLE_MEMBER_CONFIG_DEFAULTS,
   review: {
-    ...SINGLE_REPO_CONFIG_DEFAULTS.review,
+    ...SINGLE_MEMBER_CONFIG_DEFAULTS.review,
     memberBodyTemplate: "{{ changelogRelease }}",
   },
   tag: {
-    ...SINGLE_REPO_CONFIG_DEFAULTS.tag,
+    ...SINGLE_MEMBER_CONFIG_DEFAULTS.tag,
     nameTemplate: "{{ name }}-v{{ nextVersion }}",
   },
 };

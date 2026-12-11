@@ -7,7 +7,7 @@ import {
   BumpRuleExtensionWorkspaceMemberSchema,
   BumpRuleExtensionSchema,
 } from "./components/bump-rule-extension.ts";
-import { SINGLE_REPO_CONFIG_DEFAULTS } from "../../../constants/defaults/config.ts";
+import { SINGLE_MEMBER_CONFIG_DEFAULTS } from "../../../constants/defaults/config.ts";
 import { transformObjKeyToKebabCase } from "../../../utils/transformers/object.ts";
 
 const treatMajorAsMinorPreStableSchema = v.boolean();
@@ -34,35 +34,35 @@ export const BumpStrategyConfigSchema = v.pipe(
     treatMajorAsMinorPreStable: v.pipe(
       v.optional(
         treatMajorAsMinorPreStableSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.treatMajorAsMinorPreStable,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.bumpStrategy.treatMajorAsMinorPreStable,
       ),
       v.metadata({
         description: treatMajorAsMinorPreStableDesc +
-          `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.treatMajorAsMinorPreStable}`,
+          `Default: ${SINGLE_MEMBER_CONFIG_DEFAULTS.bumpStrategy.treatMajorAsMinorPreStable}`,
       }),
     ),
     treatMinorAsPatchPreStable: v.pipe(
       v.optional(
         treatMinorAsPatchPreStableSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.treatMinorAsPatchPreStable,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.bumpStrategy.treatMinorAsPatchPreStable,
       ),
       v.metadata({
         description: treatMinorAsPatchPreStableDesc +
-          `Default: ${SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.treatMinorAsPatchPreStable}`,
+          `Default: ${SINGLE_MEMBER_CONFIG_DEFAULTS.bumpStrategy.treatMinorAsPatchPreStable}`,
       }),
     ),
 
     major: v.pipe(
       v.optional(
         BumpRuleCoreSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.major,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.bumpStrategy.major,
       ),
       v.metadata({
         description: majorVersionDesc +
           `Default: ${
             JSON.stringify(
               transformObjKeyToKebabCase(
-                SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.major,
+                SINGLE_MEMBER_CONFIG_DEFAULTS.bumpStrategy.major,
               ),
               null,
               2,
@@ -73,14 +73,14 @@ export const BumpStrategyConfigSchema = v.pipe(
     minor: v.pipe(
       v.optional(
         BumpRuleCoreSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.minor,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.bumpStrategy.minor,
       ),
       v.metadata({
         description: minorVersionDesc +
           `Default: ${
             JSON.stringify(
               transformObjKeyToKebabCase(
-                SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.minor,
+                SINGLE_MEMBER_CONFIG_DEFAULTS.bumpStrategy.minor,
               ),
               null,
               2,
@@ -91,14 +91,14 @@ export const BumpStrategyConfigSchema = v.pipe(
     patch: v.pipe(
       v.optional(
         BumpRuleCoreSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.patch,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.bumpStrategy.patch,
       ),
       v.metadata({
         description: patchVersionDesc +
           `Default: ${
             JSON.stringify(
               transformObjKeyToKebabCase(
-                SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.patch,
+                SINGLE_MEMBER_CONFIG_DEFAULTS.bumpStrategy.patch,
               ),
               null,
               2,
@@ -110,7 +110,7 @@ export const BumpStrategyConfigSchema = v.pipe(
     prerelease: v.pipe(
       v.optional(
         BumpRuleExtensionSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.prerelease,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.bumpStrategy.prerelease,
       ),
       v.metadata({
         description: prereleaseVersionDesc,
@@ -119,7 +119,7 @@ export const BumpStrategyConfigSchema = v.pipe(
     build: v.pipe(
       v.optional(
         BumpRuleExtensionSchema,
-        SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.build,
+        SINGLE_MEMBER_CONFIG_DEFAULTS.bumpStrategy.build,
       ),
       v.metadata({
         description: buildMetadataDesc,
