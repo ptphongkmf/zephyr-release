@@ -1,7 +1,7 @@
 import { logger } from "../tasks/logger.ts";
 import {
   commitChangesToBranch,
-  fetchWorkspacesRawCommits,
+  fetchWorkspaceMembersRawCommits,
   parseAndFilterCommits,
   prepareChangesToCommit,
 } from "../tasks/commit.ts";
@@ -39,12 +39,12 @@ import type { OperationRunSettings } from "../types/operation-context.ts";
 import { addLabelsToProposalOnCreate } from "../tasks/label.ts";
 import type { BootstrapResult } from "./bootstrap.ts";
 import { executeHookWithOverride } from "./hook-runner.ts";
-import { detectAffectedWorkspaces } from "../tasks/workspace-detection.ts";
+import { detectAffectedWorkspaceMembers } from "../tasks/workspace-member-detection.ts";
 import { SafeExit } from "../errors/safe-exit.ts";
 import { invariant } from "../utils/invariant.ts";
 
-/** Per-workspace result accumulated during Phase 1 */
-interface WorkspaceVersionData {
+/** Per-member result accumulated during Phase 1 */
+interface MemberVersionData {
   nextVersion: SemVer;
   currentVersion: SemVer | undefined;
 }
@@ -69,89 +69,92 @@ export async function executeReviewPreparePhase(
   let runSettings: OperationRunSettings = currentRunSettings;
 
   // ═══════════════════════════════════════════════════════════════════
-  // Phase 1: Per-workspace version/changelog/files
+  // Phase 1: Per-member version/changelog/files
   // ═══════════════════════════════════════════════════════════════════
 
   logger.heading(
     "Review release flow (prepare): Creating commit and proposal...",
   );
 
-  // Fetch raw commits for all workspaces (single-repo or monorepo)
+  // Fetch raw commits for all workspace members (single-member or multi-member)
   logger.stepStart("Starting: Fetch commits from trigger to last release");
-  const workspacesWithCommits = await fetchWorkspacesRawCommits(
+  const membersWithCommits = await fetchWorkspaceMembersRawCommits(
     provider,
-    runSettings.workspaces,
+    runSettings.workspaceMembers,
     runSettings.inputs.triggerCommitHash,
-    runSettings.isMonorepoMode,
+    runSettings.isMultiMember,
   );
   logger.stepFinish("Finished: Fetch commits from trigger to last release");
 
-  // Detect affected workspaces
+  // Detect affected workspace members
   logger.stepStart(
-    `Starting: Detect affected workspaces (Monorepo mode: ${runSettings.isMonorepoMode})`,
+    `Starting: Detect affected workspace members (Multi-member mode: ${runSettings.isMultiMember})`,
   );
-  const affectedWorkspaces = detectAffectedWorkspaces(
-    workspacesWithCommits,
+  const affectedMembers = detectAffectedWorkspaceMembers(
+    membersWithCommits,
     triggerContext.latestTriggerCommit.parsedCommit,
-    runSettings.isMonorepoMode,
+    runSettings.isMultiMember,
   );
 
-  if (affectedWorkspaces.length === 0) {
-    if (!runSettings.isMonorepoMode) {
+  if (affectedMembers.length === 0) {
+    if (!runSettings.isMultiMember) {
       throw new SafeExit(
         "No new commits found. The starting commit is already released.",
       );
     }
     logger.stepSkip(
-      "No affected workspaces detected - nothing to release",
+      "No affected workspace members detected - nothing to release",
     );
     return runSettings;
   }
 
   logger.stepFinish(
-    `Finished: Detect affected workspaces (${affectedWorkspaces.length})`,
+    `Finished: Detect affected workspace members (${affectedMembers.length})`,
   );
 
   const releaseEntries: ReleaseContextEntry[] = [];
   const allChangesData = new Map<string, string | null>();
-  const workspaceVersionDataMap = new Map<
+  const memberVersionDataMap = new Map<
     string,
-    WorkspaceVersionData
+    MemberVersionData
   >();
 
-  for (const ws of affectedWorkspaces) {
-    const wsConfig = ws.config;
-    let wsLabel = "";
+  for (const member of affectedMembers) {
+    const resolvedConfig = member.resolvedConfig;
+    let memberLabel = "";
 
-    if (runSettings.isMonorepoMode) {
-      invariant(wsConfig.name, "Workspace name is required in monorepo mode");
-      wsLabel = `[${wsConfig.name}] `;
-      logger.subHeading(`Workspace: ${wsConfig.name}`);
-      provider.setEnv("ZR_NAME", wsConfig.name);
+    if (runSettings.isMultiMember) {
+      invariant(
+        resolvedConfig.name,
+        "Workspace member name is required in multi-member mode",
+      );
+      memberLabel = `[${resolvedConfig.name}] `;
+      logger.subHeading(`Workspace member: ${resolvedConfig.name}`);
+      provider.setEnv("ZR_NAME", resolvedConfig.name);
     }
 
     // Get current version
-    logger.stepStart(`${wsLabel}Starting: Get current version`);
+    logger.stepStart(`${memberLabel}Starting: Get current version`);
     const currentVersion = await getCurrentVersion(
       provider,
       runSettings.inputs,
-      wsConfig,
-      ws.path,
+      resolvedConfig,
+      member.relativePath,
     );
-    logger.stepFinish(`${wsLabel}Finished: Get current version`);
+    logger.stepFinish(`${memberLabel}Finished: Get current version`);
 
     // Parse commits
-    logger.stepStart(`${wsLabel}Starting: Parse and filter commits`);
+    logger.stepStart(`${memberLabel}Starting: Parse and filter commits`);
     const resolvedCommits = parseAndFilterCommits(
-      ws.rawCommits,
-      wsConfig.commitTypes,
+      member.rawCommits,
+      resolvedConfig.commitTypes,
       provider.getConventionalCommitParserOptions(),
     );
-    logger.stepFinish(`${wsLabel}Finished: Parse and filter commits`);
+    logger.stepFinish(`${memberLabel}Finished: Parse and filter commits`);
 
     // preCalculateVersion hook
     logger.debugStepStart(
-      `${wsLabel}Starting: Export pre calculate version variables`,
+      `${memberLabel}Starting: Export pre calculate version variables`,
     );
     await exportPreCalculateVersionVariables(
       provider,
@@ -159,137 +162,137 @@ export async function executeReviewPreparePhase(
       patternContext,
     );
     logger.debugStepFinish(
-      `${wsLabel}Finished: Export pre calculate version variables`,
+      `${memberLabel}Finished: Export pre calculate version variables`,
     );
 
     ({ runSettings, patternContext } = await executeHookWithOverride(
       provider,
       "preCalculateVersion",
-      wsConfig.commandHooks,
+      resolvedConfig.commandHooks,
       runSettings,
       patternContext,
     ));
 
     // Calculate version
-    logger.stepStart(`${wsLabel}Starting: Calculate next version`);
+    logger.stepStart(`${memberLabel}Starting: Calculate next version`);
     const nextVersion = calculateNextVersion(
       resolvedCommits,
       triggerContext.latestTriggerCommit.parsedCommit,
-      wsConfig,
+      resolvedConfig,
       currentVersion,
-      runSettings.isMonorepoMode,
+      runSettings.isMultiMember,
     );
-    logger.stepFinish(`${wsLabel}Finished: Calculate next version`);
+    logger.stepFinish(`${memberLabel}Finished: Calculate next version`);
 
     logger.stepStart(
-      `${wsLabel}Starting: Compare calculated next version with current version`,
+      `${memberLabel}Starting: Compare calculated next version with current version`,
     );
     compareNextVersionToCurrentVersion(
       nextVersion,
       currentVersion,
     );
     logger.stepFinish(
-      `${wsLabel}Finished: Compare calculated next version with current version`,
+      `${memberLabel}Finished: Compare calculated next version with current version`,
     );
 
-    // Build per-workspace pattern context
+    // Build per-member pattern context
     logger.debugStepStart(
-      `${wsLabel}Starting: Create fixed version and tag string pattern context`,
+      `${memberLabel}Starting: Create fixed version and tag string pattern context`,
     );
-    let wsPatternContext = patternContext;
+    let memberPatternContext = patternContext;
     if (currentVersion) {
-      wsPatternContext = addCurrentVersionPatternContext(
-        wsPatternContext,
+      memberPatternContext = addCurrentVersionPatternContext(
+        memberPatternContext,
         currentVersion,
       );
     }
-    wsPatternContext = addNextVersionPatternContext(
-      wsPatternContext,
+    memberPatternContext = addNextVersionPatternContext(
+      memberPatternContext,
       nextVersion,
     );
-    wsPatternContext = await addTagPatternContext(
-      wsPatternContext,
-      wsConfig.tag.nameTemplate,
+    memberPatternContext = await addTagPatternContext(
+      memberPatternContext,
+      resolvedConfig.tag.nameTemplate,
     );
     logger.debugStepFinish(
-      `${wsLabel}Finished: Create fixed version and tag string pattern context`,
+      `${memberLabel}Finished: Create fixed version and tag string pattern context`,
     );
 
-    const tagName = wsPatternContext.tagName as string;
+    const tagName = memberPatternContext.tagName as string;
 
     // postCalculateVersion hook
     logger.debugStepStart(
-      `${wsLabel}Starting: Export post calculate version variables`,
+      `${memberLabel}Starting: Export post calculate version variables`,
     );
     await exportPostCalculateVersionVariables(
       provider,
       currentVersion,
       nextVersion,
-      wsPatternContext,
+      memberPatternContext,
     );
     logger.debugStepFinish(
-      `${wsLabel}Finished: Export post calculate version variables`,
+      `${memberLabel}Finished: Export post calculate version variables`,
     );
 
-    ({ runSettings, patternContext: wsPatternContext } =
+    ({ runSettings, patternContext: memberPatternContext } =
       await executeHookWithOverride(
         provider,
         "postCalculateVersion",
-        wsConfig.commandHooks,
+        resolvedConfig.commandHooks,
         runSettings,
-        wsPatternContext,
+        memberPatternContext,
         { nextVersion, currentVersion },
       ));
 
     // Generate changelog
     logger.stepStart(
-      `${wsLabel}Starting: Generate changelog release content`,
+      `${memberLabel}Starting: Generate changelog release content`,
     );
     const changelogReleaseResult = await generatePrepareChangelogReleaseContent(
       provider,
       resolvedCommits,
       runSettings.inputs,
-      wsConfig,
-      wsPatternContext,
+      resolvedConfig,
+      memberPatternContext,
     );
     logger.stepFinish(
-      `${wsLabel}Finished: Generate changelog release content`,
+      `${memberLabel}Finished: Generate changelog release content`,
     );
 
     logger.debugStepStart(
-      `${wsLabel}Starting: Create dynamic changelog string pattern context`,
+      `${memberLabel}Starting: Create dynamic changelog string pattern context`,
     );
-    wsPatternContext = addChangelogPatternContext(
-      wsPatternContext,
+    memberPatternContext = addChangelogPatternContext(
+      memberPatternContext,
       changelogReleaseResult.release,
       changelogReleaseResult.releaseBody,
       changelogReleaseResult.releaseAlt,
       changelogReleaseResult.releaseBodyAlt,
     );
     logger.debugStepFinish(
-      `${wsLabel}Finished: Create dynamic changelog string pattern context`,
+      `${memberLabel}Finished: Create dynamic changelog string pattern context`,
     );
 
     // Resolve member templates and populate release entry
     logger.debugStepStart(
-      `${wsLabel}Starting: Resolve member templates`,
+      `${memberLabel}Starting: Resolve member templates`,
     );
     const { memberHeader, memberBody, memberFooter, memberBlock } =
       await resolveWorkspaceMemberBlock(
         provider,
         runSettings.inputs,
-        wsConfig,
+        resolvedConfig,
         tagName,
-        wsPatternContext,
+        memberPatternContext,
       );
     logger.debugStepFinish(
-      `${wsLabel}Finished: Resolve member templates`,
+      `${memberLabel}Finished: Resolve member templates`,
     );
 
     // Push fully populated release entry
     releaseEntries.push({
-      name: wsConfig.name ?? "root",
-      title: wsConfig.title,
+      name: resolvedConfig.name ?? "root",
+      title: resolvedConfig.title,
       nextVersion: format(nextVersion),
       tagName,
       changelogRelease: changelogReleaseResult.release,
@@ -299,60 +302,60 @@ export async function executeReviewPreparePhase(
       memberBlock,
     });
 
-    // Prepare changes to commit (workspace-relative paths)
+    // Prepare changes to commit (member-relative paths)
     logger.stepStart(
-      `${wsLabel}Starting: Prepare and collect changes data to commit`,
+      `${memberLabel}Starting: Prepare and collect changes data to commit`,
     );
-    const wsChangesData = await prepareChangesToCommit(
+    const memberChangesData = await prepareChangesToCommit(
       provider,
       runSettings.inputs,
-      wsConfig,
+      resolvedConfig,
       nextVersion,
-      wsPatternContext,
-      ws.path,
+      memberPatternContext,
+      member.relativePath,
     );
     logger.stepFinish(
-      `${wsLabel}Finished: Prepare and collect changes data to commit`,
+      `${memberLabel}Finished: Prepare and collect changes data to commit`,
     );
 
-    // Accumulate changes across all workspaces
-    for (const [filePath, content] of wsChangesData) {
+    // Accumulate changes across all workspace members
+    for (const [filePath, content] of memberChangesData) {
       allChangesData.set(filePath, content);
     }
 
-    // Store per-workspace version data
-    workspaceVersionDataMap.set(wsConfig.name ?? "root", {
+    // Store per-member version data
+    memberVersionDataMap.set(resolvedConfig.name ?? "root", {
       nextVersion,
       currentVersion,
     });
 
     // Update shared pattern context
-    patternContext = wsPatternContext;
+    patternContext = memberPatternContext;
   }
 
-  // Export workspace summary variables (after all workspace versions are known)
+  // Export workspace summary variables (after all member versions are known)
   exportWorkspaceSummaryVariables(
     provider,
-    runSettings.isMonorepoMode,
-    affectedWorkspaces[0]?.config.name,
+    runSettings.isMultiMember,
+    affectedMembers[0]?.resolvedConfig.name,
     releaseEntries.map((entry, i) => ({
       name: entry.name,
       nextVersion: entry.nextVersion,
       tagName: entry.tagName,
-      path: affectedWorkspaces[i]!.path,
+      relativePath: affectedMembers[i]!.relativePath,
     })),
-    affectedWorkspaces.map((ws) => ws.config.name ?? "root"),
+    affectedMembers.map((member) => member.resolvedConfig.name ?? "root"),
   );
 
   // ═══════════════════════════════════════════════════════════════════
   // Phase 2: Global commit + proposal
   // ═══════════════════════════════════════════════════════════════════
 
-  // Set releases pattern context (all workspaces)
+  // Set releases pattern context (all workspace members)
   patternContext = addReleasesPatternContext(patternContext, releaseEntries);
 
-  // Get first workspace version for backward compat in global hooks
-  const firstWsVersionData = workspaceVersionDataMap.values().next().value;
+  // Get first member version for backward compat in global hooks
+  const firstMemberVersionData = memberVersionDataMap.values().next().value;
 
   // preCommit hook (global, root config)
   logger.debugStepStart("Starting: Export pre commit variables");
@@ -362,12 +365,12 @@ export async function executeReviewPreparePhase(
   ({ runSettings, patternContext } = await executeHookWithOverride(
     provider,
     "preCommit",
-    runSettings.config.commandHooks,
+    runSettings.rootConfig.commandHooks,
     runSettings,
     patternContext,
     {
-      nextVersion: firstWsVersionData?.nextVersion,
-      currentVersion: firstWsVersionData?.currentVersion,
+      nextVersion: firstMemberVersionData?.nextVersion,
+      currentVersion: firstMemberVersionData?.currentVersion,
     },
   ));
 
@@ -376,7 +379,7 @@ export async function executeReviewPreparePhase(
   const commitResult = await commitChangesToBranch(
     provider,
     runSettings.inputs,
-    runSettings.config,
+    runSettings.rootConfig,
     {
       baseTreeHash: triggerContext.latestTriggerCommit.treeHash,
       changesToCommit: allChangesData,
@@ -395,17 +398,17 @@ export async function executeReviewPreparePhase(
   ({ runSettings, patternContext } = await executeHookWithOverride(
     provider,
     "postCommit",
-    runSettings.config.commandHooks,
+    runSettings.rootConfig.commandHooks,
     runSettings,
     patternContext,
     {
-      nextVersion: firstWsVersionData?.nextVersion,
-      currentVersion: firstWsVersionData?.currentVersion,
+      nextVersion: firstMemberVersionData?.nextVersion,
+      currentVersion: firstMemberVersionData?.currentVersion,
     },
   ));
 
   // ═══════════════════════════════════════════════════════════════════
-  // Proposal management (single proposal for all workspaces)
+  // Proposal management (single proposal for all workspace members)
   // ═══════════════════════════════════════════════════════════════════
 
   logger.stepStart("Starting: Create or update proposal");
@@ -417,37 +420,37 @@ export async function executeReviewPreparePhase(
       associatedProposalFromBranch,
     },
     runSettings.inputs,
-    runSettings.config,
+    runSettings.rootConfig,
     patternContext,
   );
   logger.stepFinish("Finished: Create or update proposal");
 
-  if (runSettings.config.review.labels.onCreate) {
+  if (runSettings.rootConfig.review.labels.onCreate) {
     logger.stepStart("Starting: Add labels to proposal");
     await addLabelsToProposalOnCreate(
       provider,
       proposal.id,
-      runSettings.config.review.labels.onCreate,
+      runSettings.rootConfig.review.labels.onCreate,
     );
     logger.stepFinish("Finished: Add labels to proposal");
   }
 
-  if (runSettings.config.review.assignees) {
+  if (runSettings.rootConfig.review.assignees) {
     logger.stepStart("Starting: Add assignees to proposal");
     await addAssigneesToProposal(
       provider,
       proposal.id,
-      runSettings.config.review.assignees,
+      runSettings.rootConfig.review.assignees,
     );
     logger.stepFinish("Finished: Add assignees to proposal");
   }
 
-  if (runSettings.config.review.reviewers) {
+  if (runSettings.rootConfig.review.reviewers) {
     logger.stepStart("Starting: Add reviewers to proposal");
     await addReviewersToProposal(
       provider,
       proposal.id,
-      runSettings.config.review.reviewers,
+      runSettings.rootConfig.review.reviewers,
     );
     logger.stepFinish("Finished: Add reviewers to proposal");
   }
@@ -465,12 +468,12 @@ export async function executeReviewPreparePhase(
   ({ runSettings, patternContext } = await executeHookWithOverride(
     provider,
     "postProposal",
-    runSettings.config.commandHooks,
+    runSettings.rootConfig.commandHooks,
     runSettings,
     patternContext,
     {
-      nextVersion: firstWsVersionData?.nextVersion,
-      currentVersion: firstWsVersionData?.currentVersion,
+      nextVersion: firstMemberVersionData?.nextVersion,
+      currentVersion: firstMemberVersionData?.currentVersion,
     },
   ));
 

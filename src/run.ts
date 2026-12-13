@@ -1,7 +1,7 @@
 import type { PlatformProvider } from "./types/providers/platform-provider.ts";
 import { logger } from "./tasks/logger.ts";
 import { getInputs } from "./tasks/inputs.ts";
-import { resolveConfig } from "./tasks/configs/config.ts";
+import { loadRootConfig } from "./tasks/configs/root-config.ts";
 import { runCommands } from "./tasks/command.ts";
 import {
   exportBaseOperationVariables,
@@ -17,7 +17,7 @@ import {
   type BootstrapResult,
 } from "./workflows/bootstrap.ts";
 import { executeHookWithOverride } from "./workflows/hook-runner.ts";
-import { resolveWorkspaces } from "./tasks/workspace-resolver.ts";
+import { resolveWorkspaceMembers } from "./tasks/workspace-member-resolver.ts";
 
 
 export async function run(provider: PlatformProvider) {
@@ -29,24 +29,26 @@ export async function run(provider: PlatformProvider) {
   initOperationRuntime(provider, inputsResult.inputs);
   logger.stepFinish("Finished: Initialize operation runtime");
 
-  logger.stepStart("Starting: Resolve config from file and override");
-  const configResult = await resolveConfig(
+  logger.stepStart("Starting: Load root config from file and override");
+  const rootConfigResult = await loadRootConfig(
     provider,
     inputsResult.inputs,
   );
-  logger.stepFinish("Finished: Resolve config from file and override");
+  logger.stepFinish("Finished: Load root config from file and override");
 
-  // Resolve workspaces //
-  const workspacesResult = resolveWorkspaces(configResult.config);
+  // Resolve workspace members //
+  const workspaceMembersResult = resolveWorkspaceMembers(
+    rootConfigResult.rootConfig,
+  );
 
   // Init Run Settings //
   let runSettings: OperationRunSettings = {
     rawInputs: inputsResult.rawInputs,
     inputs: inputsResult.inputs,
-    rawConfig: configResult.rawConfig,
-    config: configResult.config,
-    isMonorepoMode: workspacesResult.isMonorepoMode,
-    workspaces: workspacesResult.workspaces,
+    rawRootConfig: rootConfigResult.rawRootConfig,
+    rootConfig: rootConfigResult.rootConfig,
+    isMultiMember: workspaceMembersResult.isMultiMember,
+    workspaceMembers: workspaceMembersResult.workspaceMembers,
   };
 
   let bootstrapData: BootstrapResult | undefined;
@@ -55,9 +57,9 @@ export async function run(provider: PlatformProvider) {
     logger.title("Start Bootstrap Operation");
     bootstrapData = await bootstrapOperation(
       provider,
-      runSettings.config,
+      runSettings.rootConfig,
       runSettings.inputs,
-      runSettings.isMonorepoMode,
+      runSettings.isMultiMember,
     );
 
     logger.debugStepStart("Starting: Export base operation variables");
@@ -68,8 +70,8 @@ export async function run(provider: PlatformProvider) {
       proposalFromBranch: bootstrapData.associatedProposalFromBranch,
       rawInputs: runSettings.rawInputs,
       inputs: runSettings.inputs,
-      rawConfig: runSettings.rawConfig,
-      config: runSettings.config,
+      rawRootConfig: runSettings.rawRootConfig,
+      rootConfig: runSettings.rootConfig,
       patternContext: bootstrapData.patternContext,
     });
     logger.debugStepFinish("Finished: Export base operation variables");
@@ -78,7 +80,7 @@ export async function run(provider: PlatformProvider) {
       const hookResult = await executeHookWithOverride(
         provider,
         "preRun",
-        runSettings.config.commandHooks,
+        runSettings.rootConfig.commandHooks,
         runSettings,
         bootstrapData.patternContext,
       );
@@ -87,7 +89,7 @@ export async function run(provider: PlatformProvider) {
     }
 
     // Main operation workflow //
-    switch (runSettings.config.releaseFlow) {
+    switch (runSettings.rootConfig.releaseFlow) {
       case "review":
         runSettings = await executeReviewReleaseFlow(
           provider,
@@ -128,7 +130,7 @@ export async function run(provider: PlatformProvider) {
   } finally {
     logger.stepStart("Starting: Execute base post commands");
     const postResult = await runCommands(
-      runSettings.config.commandHooks,
+      runSettings.rootConfig.commandHooks,
       "postRun",
     );
     if (postResult.summary) {

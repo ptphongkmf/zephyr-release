@@ -8,7 +8,7 @@ import { updateProposalLabelsOnMerge } from "../tasks/label.ts";
 import { logger } from "../tasks/logger.ts";
 import {
   extractChangelogFromProposal,
-  findWorkspaceChangelogFromProposal,
+  findWorkspaceMemberChangelogFromProposal,
 } from "../tasks/proposal.ts";
 import { attachReleaseAssets, createRelease } from "../tasks/release.ts";
 import {
@@ -25,6 +25,7 @@ import {
   getVersionSemVerFromVersionFile,
 } from "../tasks/version-files/version-file.ts";
 import { format } from "@std/semver";
+import type { ResolvedConfig } from "../schemas/configs/resolved-config.ts";
 import type { OperationRunSettings } from "../types/operation-context.ts";
 import type { PlatformProvider } from "../types/providers/platform-provider.ts";
 import type { ProviderProposal } from "../types/providers/proposal.ts";
@@ -45,7 +46,7 @@ export async function executeReviewPublishPhase(
   let patternContext = initialPatternContext;
 
   // ═══════════════════════════════════════════════════════════════════
-  // Phase 1: Per-workspace version extraction and pattern context
+  // Phase 1: Per-member version extraction and pattern context
   // ═══════════════════════════════════════════════════════════════════
 
   // Extract changelog from proposal
@@ -56,279 +57,293 @@ export async function executeReviewPublishPhase(
   logger.stepFinish("Finished: Extract changelog from proposal");
 
   const releaseEntries: ReleaseContextEntry[] = [];
-  const workspaces = runSettings.workspaces;
+  const workspaceMembers = runSettings.workspaceMembers;
 
-  interface WorkspacePublishData {
-    wsConfig: typeof workspaces[0]["config"];
-    wsPath: string;
-    wsPatternContext: StringPatternContext;
+  interface MemberPublishData {
+    resolvedConfig: ResolvedConfig;
+    relativePath: string;
+    patternContext: StringPatternContext;
     nextVersionStr: string;
   }
 
-  const workspacePublishDataList: WorkspacePublishData[] = [];
+  const memberPublishDataList: MemberPublishData[] = [];
 
-  for (const ws of workspaces) {
-    const wsConfig = ws.config;
-    let wsLabel = "";
+  for (const member of workspaceMembers) {
+    const resolvedConfig = member.resolvedConfig;
+    let memberLabel = "";
 
-    if (runSettings.isMonorepoMode) {
-      invariant(wsConfig.name, "Workspace name is required in monorepo mode");
-      wsLabel = `[${wsConfig.name}] `;
-      logger.subHeading(`Workspace: ${wsConfig.name}`);
-      provider.setEnv("ZR_NAME", wsConfig.name);
+    if (runSettings.isMultiMember) {
+      invariant(
+        resolvedConfig.name,
+        "Workspace member name is required in multi-member mode",
+      );
+      memberLabel = `[${resolvedConfig.name}] `;
+      logger.subHeading(`Workspace member: ${resolvedConfig.name}`);
+      provider.setEnv("ZR_NAME", resolvedConfig.name);
     }
 
     // Get version from version file
     logger.stepStart(
-      `${wsLabel}Starting: Extract next version from primary version file`,
+      `${memberLabel}Starting: Extract next version from primary version file`,
     );
-    const primaryVersionFile = getPrimaryVersionFile(wsConfig.versionFiles);
+    const primaryVersionFile = getPrimaryVersionFile(
+      resolvedConfig.versionFiles,
+    );
     const nextVersion = await getVersionSemVerFromVersionFile(
       primaryVersionFile,
       runSettings.inputs.sourceMode,
       provider,
       runSettings.inputs.workspacePath,
       runSettings.inputs.triggerCommitHash,
-      ws.path,
+      member.relativePath,
     );
     if (!nextVersion) {
       throw new Error(
-        `${wsLabel}Failed to extract next version from primary version file`,
+        `${memberLabel}Failed to extract next version from primary version file`,
       );
     }
     logger.stepFinish(
-      `${wsLabel}Finished: Extract next version from primary version file`,
+      `${memberLabel}Finished: Extract next version from primary version file`,
     );
 
-    // Build per-workspace pattern context
+    // Build per-member pattern context
     logger.debugStepStart(
-      `${wsLabel}Starting: Create fixed next version and tag string pattern context`,
+      `${memberLabel}Starting: Create fixed next version and tag string pattern context`,
     );
-    let wsPatternContext = patternContext;
-    wsPatternContext = addNextVersionPatternContext(
-      wsPatternContext,
+    let memberPatternContext = patternContext;
+    memberPatternContext = addNextVersionPatternContext(
+      memberPatternContext,
       nextVersion,
     );
-    wsPatternContext = await addTagPatternContext(
-      wsPatternContext,
-      wsConfig.tag.nameTemplate,
+    memberPatternContext = await addTagPatternContext(
+      memberPatternContext,
+      resolvedConfig.tag.nameTemplate,
     );
 
-    const tagName = wsPatternContext.tagName as string;
+    const tagName = memberPatternContext.tagName as string;
     releaseEntries.push({
-      name: wsConfig.name ?? "root",
-      title: wsConfig.title,
+      name: resolvedConfig.name ?? "root",
+      title: resolvedConfig.title,
       nextVersion: format(nextVersion),
       tagName,
     });
 
     logger.debugStepFinish(
-      `${wsLabel}Finished: Create fixed next version and tag string pattern context`,
+      `${memberLabel}Finished: Create fixed next version and tag string pattern context`,
     );
 
-    // Lookup extracted changelog for this workspace
-    const wsChangelog = findWorkspaceChangelogFromProposal(
+    // Lookup extracted changelog for this workspace member
+    const memberChangelog = findWorkspaceMemberChangelogFromProposal(
       proposalChangelogs,
       tagName,
-      wsConfig.tag,
+      resolvedConfig.tag,
     );
 
-    // Build per-workspace changelog
+    // Build per-member changelog
     const changelogReleaseResult = await generatePublishChangelogReleaseContent(
       provider,
-      wsChangelog ?? "",
+      memberChangelog ?? "",
       runSettings.inputs,
-      wsConfig,
-      wsPatternContext,
+      resolvedConfig,
+      memberPatternContext,
     );
 
     logger.debugStepStart(
-      `${wsLabel}Starting: Create dynamic changelog string pattern context`,
+      `${memberLabel}Starting: Create dynamic changelog string pattern context`,
     );
-    wsPatternContext = addChangelogPatternContext(
-      wsPatternContext,
+    memberPatternContext = addChangelogPatternContext(
+      memberPatternContext,
       changelogReleaseResult?.release,
       changelogReleaseResult?.releaseBody,
       changelogReleaseResult?.releaseAlt,
       changelogReleaseResult?.releaseBodyAlt,
     );
     logger.debugStepFinish(
-      `${wsLabel}Finished: Create dynamic changelog string pattern context`,
+      `${memberLabel}Finished: Create dynamic changelog string pattern context`,
     );
 
-    workspacePublishDataList.push({
-      wsConfig,
-      wsPath: ws.path,
-      wsPatternContext,
+    memberPublishDataList.push({
+      resolvedConfig,
+      relativePath: member.relativePath,
+      patternContext: memberPatternContext,
       nextVersionStr: format(nextVersion),
     });
 
-    patternContext = wsPatternContext;
+    patternContext = memberPatternContext;
   }
 
   // ═══════════════════════════════════════════════════════════════════
-  // Phase 2: Per-workspace tags and releases
+  // Phase 2: Per-member tags and releases
   // ═══════════════════════════════════════════════════════════════════
 
-  if (runSettings.config.tag.createTag) {
+  if (runSettings.rootConfig.tag.createTag) {
     logger.heading(
       "Review release flow (publish): Creating tag and release...",
     );
 
-    for (const wsData of workspacePublishDataList) {
-      const { wsConfig } = wsData;
-      let wsLabel = "";
+    for (const memberData of memberPublishDataList) {
+      const { resolvedConfig } = memberData;
+      let memberLabel = "";
 
-      if (runSettings.isMonorepoMode) {
-        invariant(wsConfig.name, "Workspace name is required in monorepo mode");
-        wsLabel = `[${wsConfig.name}] `;
+      if (runSettings.isMultiMember) {
+        invariant(
+          resolvedConfig.name,
+          "Workspace member name is required in multi-member mode",
+        );
+        memberLabel = `[${resolvedConfig.name}] `;
       }
-      let wsPatternCtx = wsData.wsPatternContext;
+      let memberPatternContext = memberData.patternContext;
 
       // Apply releases context
-      wsPatternCtx = addReleasesPatternContext(wsPatternCtx, releaseEntries);
+      memberPatternContext = addReleasesPatternContext(
+        memberPatternContext,
+        releaseEntries,
+      );
 
-      if (runSettings.isMonorepoMode) {
-        invariant(wsConfig.name, "Workspace name is required in monorepo mode");
-        logger.subHeading(`Workspace: ${wsConfig.name}`);
-        provider.setEnv("ZR_NAME", wsConfig.name);
+      if (runSettings.isMultiMember) {
+        invariant(
+          resolvedConfig.name,
+          "Workspace member name is required in multi-member mode",
+        );
+        logger.subHeading(`Workspace member: ${resolvedConfig.name}`);
+        provider.setEnv("ZR_NAME", resolvedConfig.name);
       }
 
       // preTag hook
       logger.debugStepStart(
-        `${wsLabel}Starting: Export pre tag variables`,
+        `${memberLabel}Starting: Export pre tag variables`,
       );
       // Parse version back for the hook
       const nextVersion = await getVersionSemVerFromVersionFile(
-        getPrimaryVersionFile(wsConfig.versionFiles),
+        getPrimaryVersionFile(resolvedConfig.versionFiles),
         runSettings.inputs.sourceMode,
         provider,
         runSettings.inputs.workspacePath,
         runSettings.inputs.triggerCommitHash,
-        wsData.wsPath,
+        memberData.relativePath,
       );
       await exportPreTagVariables(
         provider,
         nextVersion!,
-        wsPatternCtx,
+        memberPatternContext,
         associatedProposalForCommit.id,
       );
       logger.debugStepFinish(
-        `${wsLabel}Finished: Export pre tag variables`,
+        `${memberLabel}Finished: Export pre tag variables`,
       );
 
-      ({ runSettings, patternContext: wsPatternCtx } =
+      ({ runSettings, patternContext: memberPatternContext } =
         await executeHookWithOverride(
           provider,
           "preTag",
-          wsConfig.commandHooks,
+          resolvedConfig.commandHooks,
           runSettings,
-          wsPatternCtx,
+          memberPatternContext,
           { nextVersion: nextVersion! },
         ));
 
       // Create tag
-      logger.stepStart(`${wsLabel}Starting: Create tag`);
+      logger.stepStart(`${memberLabel}Starting: Create tag`);
       const createdTag = await createTag(
         provider,
         runSettings.inputs.triggerCommitHash,
         runSettings.inputs,
-        wsConfig,
-        wsPatternCtx,
+        resolvedConfig,
+        memberPatternContext,
       );
-      logger.stepFinish(`${wsLabel}Finished: Create tag`);
+      logger.stepFinish(`${memberLabel}Finished: Create tag`);
 
       // preRelease hook
       logger.debugStepStart(
-        `${wsLabel}Starting: Export pre release variables`,
+        `${memberLabel}Starting: Export pre release variables`,
       );
       await exportPreReleaseVariables(
         provider,
         createdTag.hash,
-        wsPatternCtx,
+        memberPatternContext,
       );
       logger.debugStepFinish(
-        `${wsLabel}Finished: Export pre release variables`,
+        `${memberLabel}Finished: Export pre release variables`,
       );
 
-      ({ runSettings, patternContext: wsPatternCtx } =
+      ({ runSettings, patternContext: memberPatternContext } =
         await executeHookWithOverride(
           provider,
           "preRelease",
-          wsConfig.commandHooks,
+          resolvedConfig.commandHooks,
           runSettings,
-          wsPatternCtx,
+          memberPatternContext,
           { nextVersion: nextVersion! },
         ));
 
       // Create release and attach assets
-      logger.stepStart(`${wsLabel}Starting: Create release`);
+      logger.stepStart(`${memberLabel}Starting: Create release`);
       let createdReleaseNote: ProviderRelease | undefined;
-      if (wsConfig.release.createRelease) {
+      if (resolvedConfig.release.createRelease) {
         createdReleaseNote = await createRelease(
           provider,
           runSettings.inputs,
-          wsConfig,
-          wsPatternCtx,
+          resolvedConfig,
+          memberPatternContext,
         );
-        logger.stepFinish(`${wsLabel}Finished: Create release`);
+        logger.stepFinish(`${memberLabel}Finished: Create release`);
       } else {
         logger.stepSkip(
-          `${wsLabel}Skipped: Create release (config create release note is false)`,
+          `${memberLabel}Skipped: Create release (config create release note is false)`,
         );
       }
 
-      logger.stepStart(`${wsLabel}Starting: Attach release assets`);
-      if (createdReleaseNote?.id && wsConfig.release.assets) {
+      logger.stepStart(`${memberLabel}Starting: Attach release assets`);
+      if (createdReleaseNote?.id && resolvedConfig.release.assets) {
         await attachReleaseAssets(
           provider,
           createdReleaseNote.id,
-          wsConfig.release.assets,
+          resolvedConfig.release.assets,
         );
-        logger.stepFinish(`${wsLabel}Finished: Attach release assets`);
+        logger.stepFinish(`${memberLabel}Finished: Attach release assets`);
       } else {
         logger.stepSkip(
-          `${wsLabel}Skipped: Attach release assets (no assets to attach or config create release note is false)`,
+          `${memberLabel}Skipped: Attach release assets (no assets to attach or config create release note is false)`,
         );
       }
 
       // Label management (only once for grouped proposals)
-      if (workspacePublishDataList.indexOf(wsData) === 0) {
+      if (memberPublishDataList.indexOf(memberData) === 0) {
         logger.stepStart("Starting: Update merged proposal labels");
         await updateProposalLabelsOnMerge(
           provider,
           associatedProposalForCommit.id,
-          runSettings.config.review.labels.onMerge?.add,
-          runSettings.config.review.labels.onMerge?.remove,
+          runSettings.rootConfig.review.labels.onMerge?.add,
+          runSettings.rootConfig.review.labels.onMerge?.remove,
         );
         logger.stepFinish("Finished: Update merged proposal labels");
       }
 
       // postRelease hook
       logger.debugStepStart(
-        `${wsLabel}Starting: Export post release variables`,
+        `${memberLabel}Starting: Export post release variables`,
       );
       await exportPostReleaseVariables(
         provider,
-        wsPatternCtx,
+        memberPatternContext,
         createdReleaseNote?.id,
         createdReleaseNote?.uploadUrl,
       );
       logger.debugStepFinish(
-        `${wsLabel}Finished: Export post release variables`,
+        `${memberLabel}Finished: Export post release variables`,
       );
 
-      ({ runSettings, patternContext: wsPatternCtx } =
+      ({ runSettings, patternContext: memberPatternContext } =
         await executeHookWithOverride(
           provider,
           "postRelease",
-          wsConfig.commandHooks,
+          resolvedConfig.commandHooks,
           runSettings,
-          wsPatternCtx,
+          memberPatternContext,
           { nextVersion: nextVersion! },
         ));
 
-      patternContext = wsPatternCtx;
+      patternContext = memberPatternContext;
     }
   } else {
     logger.heading(

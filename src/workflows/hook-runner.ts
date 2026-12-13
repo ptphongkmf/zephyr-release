@@ -15,7 +15,7 @@ import { parseConfig } from "../tasks/configs/config-parser.ts";
 import { logger, taskLogger } from "../tasks/logger.ts";
 import { deepMerge } from "@std/collections";
 import * as v from "@valibot/valibot";
-import { ConfigSchema } from "../schemas/configs/config.ts";
+import { RootConfigSchema } from "../schemas/configs/root-config.ts";
 import { transformObjKeyToCamelCase } from "../utils/transformers/object.ts";
 import { CONFIG_PRESERVE_KEYS_AT_PATH } from "../schemas/configs/config-preserve-keys.ts";
 import { formatValibotIssues } from "../utils/formatters/valibot.ts";
@@ -105,16 +105,16 @@ export async function executeHookWithOverride(
     taskLogger.info(
       `Stdout config override parsed successfully (${parsedRaw.resolvedFormatResult})`,
     );
-    taskLogger.info("Merging stdout override with current config...");
+    taskLogger.info("Merging stdout override with current root config...");
 
     const rawMerged = deepMerge(
-      runSettings.rawConfig,
+      runSettings.rawRootConfig,
       parsedRaw.parsedConfig,
       { arrays: "replace" },
     );
 
     const merged = deepMerge(
-      runSettings.config,
+      runSettings.rootConfig,
       transformObjKeyToCamelCase(parsedRaw.parsedConfig, {
         preserveKeysAtPaths: CONFIG_PRESERVE_KEYS_AT_PATH,
       }),
@@ -123,9 +123,9 @@ export async function executeHookWithOverride(
 
     // Preserve immutable fields
     merged.review.workingBranchNameTemplate =
-      runSettings.config.review.workingBranchNameTemplate;
+      runSettings.rootConfig.review.workingBranchNameTemplate;
 
-    const result = v.safeParse(ConfigSchema, merged);
+    const result = v.safeParse(RootConfigSchema, merged);
     if (!result.success) {
       throw new Error(
         `\`${executeHookWithOverride.name}\` stdout override failed for "${hookKind}"!` +
@@ -133,7 +133,7 @@ export async function executeHookWithOverride(
       );
     }
 
-    taskLogger.startGroup("Resolved stdout override config:");
+    taskLogger.startGroup("Validated stdout override root config:");
     taskLogger.info(
       JSON.stringify(result.output, jsonValueNormalizer, 2),
     );
@@ -141,13 +141,13 @@ export async function executeHookWithOverride(
 
     runSettings = {
       ...runSettings,
-      rawConfig: rawMerged,
-      config: result.output,
+      rawRootConfig: rawMerged,
+      rootConfig: result.output,
     };
     patternContext = await synchronizeRuntimeStateAfterOverride({
       provider,
-      config: runSettings.config,
-      rawConfig: runSettings.rawConfig,
+      rootConfig: runSettings.rootConfig,
+      rawRootConfig: runSettings.rawRootConfig,
       triggerBranchName: runSettings.inputs.triggerBranchName,
       currentPatternContext: patternContext,
       ...options,

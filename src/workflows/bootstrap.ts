@@ -1,5 +1,5 @@
 import { SafeExit } from "../errors/safe-exit.ts";
-import type { ConfigOutput } from "../schemas/configs/config.ts";
+import type { RootConfigOutput } from "../schemas/configs/root-config.ts";
 import type { InputsOutput } from "../schemas/inputs/inputs.ts";
 import {
   setupWorkingBranch,
@@ -35,15 +35,15 @@ export interface BootstrapResult {
 
 export async function bootstrapOperation(
   provider: PlatformProvider,
-  config: ConfigOutput,
+  rootConfig: RootConfigOutput,
   inputs: InputsOutput,
-  isMonorepoMode: boolean,
+  isMultiMember: boolean,
 ): Promise<BootstrapResult> {
   logger.stepStart("Starting: Parse and validate current trigger context");
   const triggerContext = validateCurrentOperationTriggerCtx(
     provider,
-    config.commitTypes,
-    config.releaseFlow,
+    rootConfig.commitTypes,
+    rootConfig.releaseFlow,
   );
   logger.stepFinish("Finished: Parse and validate current trigger context");
 
@@ -53,18 +53,21 @@ export async function bootstrapOperation(
 
   logger.debugStepStart("Starting: Create string pattern context");
   let patternContext = createEmptyPatternContext();
-  patternContext = addCustomPatternContext(patternContext, config.customStringPatterns);
+  patternContext = addCustomPatternContext(
+    patternContext,
+    rootConfig.customStringPatterns,
+  );
 
   patternContext = addBasePatternContext(
     patternContext,
     provider,
     inputs.triggerBranchName,
-    config,
-    isMonorepoMode,
+    rootConfig,
+    isMultiMember,
   );
 
   const workingBranchName = await resolveStringTemplate(
-    config.review.workingBranchNameTemplate,
+    rootConfig.review.workingBranchNameTemplate,
     patternContext,
   );
 
@@ -73,7 +76,10 @@ export async function bootstrapOperation(
     workingBranchName,
   );
 
-  patternContext = addDatetimePatternContext(patternContext, config.timeZone);
+  patternContext = addDatetimePatternContext(
+    patternContext,
+    rootConfig.timeZone,
+  );
   logger.debugStepFinish("Finished: Create string pattern context");
 
   logger.stepStart("Starting: Ensure working branch is prepared");
@@ -86,7 +92,7 @@ export async function bootstrapOperation(
 
   let associatedProposalForCommit: ProviderProposal | undefined;
   let associatedProposalFromBranch: ProviderProposal | undefined;
-  if (config.releaseFlow === "review") {
+  if (rootConfig.releaseFlow === "review") {
     logger.stepStart("Starting: Get associated proposals");
     associatedProposalForCommit = await findMergedProposalByCommit(
       provider,

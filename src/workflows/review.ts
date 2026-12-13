@@ -24,7 +24,7 @@ export async function executeReviewReleaseFlow(
       runSettings,
       bootstrapData,
     );
-  } else if (runSettings.config.tag.createTag) {
+  } else if (runSettings.rootConfig.tag.createTag) {
     logger.title(
       "Review release flow (publish): Creating tag and release",
     );
