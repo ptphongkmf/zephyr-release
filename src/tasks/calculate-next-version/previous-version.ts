@@ -23,7 +23,7 @@ export async function getCurrentVersion(
   provider: PlatformProvider,
   inputs: GetCurrentVersionInputsParams,
   resolvedConfig: GetCurrentVersionConfigParams,
-  workspaceRelativePath: string = ".",
+  memberRelativePath: string = ".",
 ): Promise<SemVer | undefined> {
   const { triggerCommitHash, workspacePath, sourceMode } = inputs;
   const { versionFiles } = resolvedConfig;
@@ -36,7 +36,7 @@ export async function getCurrentVersion(
     provider,
     workspacePath,
     triggerCommitHash,
-    workspaceRelativePath,
+    memberRelativePath,
   );
 
   return primaryVersion;

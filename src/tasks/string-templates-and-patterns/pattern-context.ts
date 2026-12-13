@@ -5,7 +5,7 @@ import {
   type ZonedDateTime,
   ZoneId,
 } from "@js-joda/core";
-import type { ResolvedConfig } from "../../schemas/configs/resolved-config.ts";
+import type { RootConfigOutput } from "../../schemas/configs/root-config.ts";
 import type { PlatformProvider } from "../../types/providers/platform-provider.ts";
 import { taskLogger } from "../logger.ts";
 import { startTime } from "../../main.ts";
@@ -19,7 +19,6 @@ import type {
   FixedTagStringPattern,
 } from "../../types/string-patterns.ts";
 import { resolveStringTemplate } from "./resolve-template.ts";
-import type { ReviewConfigResolvedOutput } from "../../schemas/configs/modules/review-config.ts";
 import { jsonValueNormalizer } from "../../utils/transformers/json.ts";
 
 // --- Type ---
@@ -34,7 +33,7 @@ export function createEmptyPatternContext(): StringPatternContext {
 
 export function addCustomPatternContext(
   patternContext: StringPatternContext,
-  customPatterns: ResolvedConfig["customStringPatterns"],
+  customPatterns: RootConfigOutput["customStringPatterns"],
 ): StringPatternContext {
   if (!customPatterns || Object.keys(customPatterns).length === 0) {
     return patternContext;
@@ -49,9 +48,9 @@ export function addCustomPatternContext(
 }
 
 export type AddBaseContextConfigParams =
-  & Pick<ResolvedConfig, "name" | "timeZone">
+  & Pick<RootConfigOutput, "name" | "timeZone">
   & {
-    review: Pick<ReviewConfigResolvedOutput, "workingBranchNameTemplate">;
+    review: Pick<RootConfigOutput["review"], "workingBranchNameTemplate">;
   };
 
 /**
@@ -61,11 +60,11 @@ export function addBasePatternContext(
   patternContext: StringPatternContext,
   provider: PlatformProvider,
   triggerBranchName: string,
-  resolvedConfig: AddBaseContextConfigParams,
-  isMonorepoMode: boolean,
+  rootConfig: AddBaseContextConfigParams,
+  isMultiMember: boolean,
 ): StringPatternContext {
   const base = {
-    name: resolvedConfig.name,
+    name: rootConfig.name,
     host: provider.getHost(),
     namespace: provider.getNamespace(),
     repository: provider.getRepositoryName(),
@@ -74,9 +73,9 @@ export function addBasePatternContext(
 
     triggerBranchName: triggerBranchName,
 
-    timeZone: resolvedConfig.timeZone,
+    timeZone: rootConfig.timeZone,
 
-    isMonorepo: isMonorepoMode,
+    isMultiMember,
   } satisfies Record<
     Exclude<FixedBaseStringPattern, "workingBranchName">,
     string | number | boolean | undefined

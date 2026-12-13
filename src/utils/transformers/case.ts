@@ -10,7 +10,7 @@ export function toEnvKey(k: string): string {
 }
 
 /**
- * Sanitize a workspace name for use in environment variable names.
+ * Sanitize a workspace member name for use in environment variable names.
  * Replaces any character that is not `[a-zA-Z0-9_]` with underscore.
  * Casing and structure are preserved ("least surprise").
  */
@@ -19,7 +19,7 @@ export function sanitizeNameForEnv(name: string): string {
 }
 
 /**
- * Sanitize a workspace name for use in GitHub Actions output names.
+ * Sanitize a workspace member name for use in output names.
  * Replaces any character that is not `[a-zA-Z0-9_-]` with underscore.
  * Casing and structure are preserved ("least surprise").
  */
@@ -27,20 +27,20 @@ export function sanitizeNameForOutput(name: string): string {
   return name.replace(/[^a-zA-Z0-9_-]/g, "_");
 }
 
-/** Workspace-specific env key: `ZR__<sanitized_name>__<CONSTANT_VAR>` */
-export function toWorkspaceEnvKey(
-  workspaceName: string,
+/** Workspace-member-specific env key: `ZR__<sanitized_name>__<CONSTANT_VAR>` */
+export function toWorkspaceMemberEnvKey(
+  memberName: string,
   varName: string,
 ): string {
-  return "ZR__" + sanitizeNameForEnv(workspaceName) + "__" +
+  return "ZR__" + sanitizeNameForEnv(memberName) + "__" +
     toConstantCase(varName);
 }
 
-/** Workspace-specific output key: `zr--<sanitized_name>--<kebab-var>` */
-export function toWorkspaceOutputKey(
-  workspaceName: string,
+/** Workspace-member-specific output key: `zr--<sanitized_name>--<kebab-var>` */
+export function toWorkspaceMemberOutputKey(
+  memberName: string,
   varName: string,
 ): string {
-  return "zr--" + sanitizeNameForOutput(workspaceName) + "--" +
+  return "zr--" + sanitizeNameForOutput(memberName) + "--" +
     toKebabCase(varName);
 }

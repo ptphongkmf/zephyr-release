@@ -45,7 +45,7 @@ export async function getTextFile(
       const safePath = resolveSafeFilePath(opts.workspacePath, path);
       if (!safePath) {
         throw new Error(
-          `Permission Denied: Path ${path} is outside the repository.`,
+          `Permission Denied: Path ${path} is outside the workspace/repository root.`,
         );
       }
 

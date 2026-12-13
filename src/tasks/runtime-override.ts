@@ -17,7 +17,8 @@ import { resolveStringTemplate } from "./string-templates-and-patterns/resolve-t
 import { toEnvKey, toOutputKey } from "../utils/transformers/case.ts";
 import { jsonValueNormalizer } from "../utils/transformers/json.ts";
 import { taskLogger } from "./logger.ts";
-import type { ConfigOutput } from "../schemas/configs/config.ts";
+import type { RootConfigOutput } from "../schemas/configs/root-config.ts";
+import type { DynamicOperationVariables } from "../types/operation-variables.ts";
 
 /**
  * Extract config override JSON from captured stdout using marker delimiters.
@@ -38,8 +39,8 @@ export function extractOverrideFromStdout(
 
 interface SynchronizeRuntimeStateParams {
   provider: PlatformProvider;
-  config: ConfigOutput;
-  rawConfig: object;
+  rootConfig: RootConfigOutput;
+  rawRootConfig: object;
   triggerBranchName: string;
   currentPatternContext: StringPatternContext;
   nextVersion?: SemVer;
@@ -52,7 +53,7 @@ interface SynchronizeRuntimeStateParams {
  *
  * This must be called every time a stdout config override is applied,
  * so that template-derived values (e.g. `tagName`,
- * `workingBranchName`) and the exported `ZR_CONFIG`, `ZR_INTERNAL_CONFIG`,
+ * `workingBranchName`) and the exported `ZR_RAW_ROOT_CONFIG`, `ZR_ROOT_CONFIG`,
  * and `ZR_PATTERN_CONTEXT` stay in sync with the overridden config.
  *
  * @throws
@@ -62,8 +63,8 @@ export async function synchronizeRuntimeStateAfterOverride(
 ): Promise<StringPatternContext> {
   const {
     provider,
-    config,
-    rawConfig,
+    rootConfig,
+    rawRootConfig,
     triggerBranchName,
     currentPatternContext,
     nextVersion,
@@ -75,19 +76,19 @@ export async function synchronizeRuntimeStateAfterOverride(
   let patternContext = createEmptyPatternContext();
   patternContext = addCustomPatternContext(
     patternContext,
-    config.customStringPatterns,
+    rootConfig.customStringPatterns,
   );
 
   patternContext = addBasePatternContext(
     patternContext,
     provider,
     triggerBranchName,
-    config,
-    currentPatternContext.isMonorepo as boolean,
+    rootConfig,
+    currentPatternContext.isMultiMember as boolean,
   );
 
   const workingBranchName = await resolveStringTemplate(
-    config.review.workingBranchNameTemplate,
+    rootConfig.review.workingBranchNameTemplate,
     patternContext,
   );
 
@@ -96,7 +97,10 @@ export async function synchronizeRuntimeStateAfterOverride(
     workingBranchName,
   );
 
-  patternContext = addDatetimePatternContext(patternContext, config.timeZone);
+  patternContext = addDatetimePatternContext(
+    patternContext,
+    rootConfig.timeZone,
+  );
 
   if (currentVersion) {
     patternContext = addCurrentVersionPatternContext(
@@ -109,9 +113,9 @@ export async function synchronizeRuntimeStateAfterOverride(
     patternContext = addNextVersionPatternContext(patternContext, nextVersion);
     patternContext = await addTagPatternContext(
       patternContext,
-      // TODO: remove cast once runtime override sync resolves workspace configs
+      // TODO: remove cast once runtime override sync resolves workspace member configs
       // properly (see docs/todo/fix-runtime-config-override-sync/draft-1.md).
-      config.tag.nameTemplate as string,
+      rootConfig.tag.nameTemplate as string,
     );
   }
 
@@ -124,10 +128,13 @@ export async function synchronizeRuntimeStateAfterOverride(
   }
 
   const staleExports = {
-    config: JSON.stringify(rawConfig, jsonValueNormalizer),
-    internalConfig: JSON.stringify(config, jsonValueNormalizer),
+    rawRootConfig: JSON.stringify(rawRootConfig, jsonValueNormalizer),
+    rootConfig: JSON.stringify(rootConfig, jsonValueNormalizer),
     patternContext: await stringifyPatternContext(patternContext),
-  };
+  } satisfies Pick<
+    DynamicOperationVariables,
+    "rawRootConfig" | "rootConfig" | "patternContext"
+  >;
 
   Object.entries(staleExports).forEach(([k, v]) => {
     provider.setOutput(toOutputKey(k), v);

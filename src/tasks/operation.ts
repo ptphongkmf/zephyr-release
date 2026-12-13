@@ -2,7 +2,7 @@ import { CommitParser } from "conventional-commits-parser";
 import type { PlatformProvider } from "../types/providers/platform-provider.ts";
 import type { OperationTriggerContext } from "../types/operation-context.ts";
 import { SafeExit } from "../errors/safe-exit.ts";
-import type { ConfigOutput } from "../schemas/configs/config.ts";
+import type { RootConfigOutput } from "../schemas/configs/root-config.ts";
 import { taskLogger } from "./logger.ts";
 import type { InputsOutput } from "../schemas/inputs/inputs.ts";
 import { initTomlEditJs } from "../libs/@rainbowatcher/toml-edit-js/initWasm.ts";
@@ -23,8 +23,8 @@ export function initOperationRuntime(
 /** @throws {SafeExit} */
 export function validateCurrentOperationTriggerCtx(
   provider: PlatformProvider,
-  allowedCommitTypes: ConfigOutput["commitTypes"],
-  releaseFlow: ConfigOutput["releaseFlow"],
+  allowedCommitTypes: RootConfigOutput["commitTypes"],
+  releaseFlow: RootConfigOutput["releaseFlow"],
 ): OperationTriggerContext {
   const operationContext = provider.getOperationTriggerContext();
 

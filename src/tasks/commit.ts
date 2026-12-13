@@ -12,6 +12,7 @@ import { prepareVersionFilesToCommit } from "./version-files/version-file.ts";
 import type { InputsOutput } from "../schemas/inputs/inputs.ts";
 import type { PlatformProvider } from "../types/providers/platform-provider.ts";
 import type { ResolvedConfig } from "../schemas/configs/resolved-config.ts";
+import type { RootConfigOutput } from "../schemas/configs/root-config.ts";
 import {
   NESTED_CLEANING_REGEX,
   NESTED_COMMIT,
@@ -32,7 +33,7 @@ import { VERSION } from "../version.ts";
 import { breakingChangeKeywords } from "../constants/conventional-commit-parser-options.ts";
 import { NoCommitFoundError } from "../errors/providers/commit.ts";
 import { format, type SemVer } from "@std/semver";
-import type { ResolvedWorkspace } from "../types/workspace-context.ts";
+import type { ResolvedWorkspaceMember } from "../types/workspace-member.ts";
 import { buildTagMatchPatterns } from "./tag.ts";
 
 type FetchRawCommitsConfigParams =
@@ -44,7 +45,7 @@ type FetchRawCommitsConfigParams =
     tag: Pick<ResolvedConfig["tag"], "nameTemplate" | "matchPatterns">;
   };
 
-export interface WorkspaceWithRawCommits extends ResolvedWorkspace {
+export interface WorkspaceMemberWithRawCommits extends ResolvedWorkspaceMember {
   lastReleaseHash: string | undefined;
   lastReleaseTagName: string | undefined;
   rawCommits: ProviderCommit[];
@@ -201,33 +202,35 @@ export async function fetchRawCommitsFromTriggerToLastRelease(
 }
 
 /**
- * Fetches raw commits in parallel for all resolved workspaces (single-repo or monorepo),
- * returning each workspace enriched with its stop hash metadata and fetched `rawCommits`.
+ * Fetches raw commits in parallel for all resolved workspace members (single-member or multi-member),
+ * returning each member enriched with its stop hash metadata and fetched `rawCommits`.
  *
  * @throws
  */
-export async function fetchWorkspacesRawCommits(
+export async function fetchWorkspaceMembersRawCommits(
   provider: PlatformProvider,
-  workspaces: ResolvedWorkspace[],
+  workspaceMembers: ResolvedWorkspaceMember[],
   triggerCommitHash: string,
-  isMonorepoMode: boolean,
-): Promise<WorkspaceWithRawCommits[]> {
+  isMultiMember: boolean,
+): Promise<WorkspaceMemberWithRawCommits[]> {
   return await Promise.all(
-    workspaces.map(async (ws) => {
-      const pathFilter = ws.path === "." ? undefined : ws.path;
+    workspaceMembers.map(async (member) => {
+      const pathFilter = member.relativePath === "."
+        ? undefined
+        : member.relativePath;
       const { lastReleaseHash, lastReleaseTagName, rawCommits } =
         await fetchRawCommitsFromTriggerToLastRelease(
           provider,
           triggerCommitHash,
-          ws.config,
+          member.resolvedConfig,
           pathFilter,
         );
 
-      const prefix = isMonorepoMode ? `Workspace "${ws.config.name}": ` : "";
-      if (ws.config.resolveUntilCommitHash) {
+      const prefix = isMultiMember ? `[${member.resolvedConfig.name}] ` : "";
+      if (member.resolvedConfig.resolveUntilCommitHash) {
         taskLogger.info(
           `${prefix}using resolveUntilCommitHash (${
-            ws.config.resolveUntilCommitHash.substring(0, 7)
+            member.resolvedConfig.resolveUntilCommitHash.substring(0, 7)
           })`,
         );
       } else {
@@ -247,7 +250,7 @@ export async function fetchWorkspacesRawCommits(
       });
 
       return {
-        ...ws,
+        ...member,
         lastReleaseHash,
         lastReleaseTagName,
         rawCommits,
@@ -401,16 +404,16 @@ type PrepareChangesConfigParams = {
 };
 
 /**
- * Resolve a file path relative to a workspace directory.
- * In single-repo mode (workspaceRelativePath is "."), returns the path as-is.
- * In monorepo mode, prepends the workspace path: e.g., "packages/core" + "CHANGELOG.md" → "packages/core/CHANGELOG.md".
+ * Resolve a file path relative to a workspace member directory.
+ * In single-member mode (memberRelativePath is "."), returns the path as-is.
+ * In multi-member mode, prepends the member path: e.g., "packages/core" + "CHANGELOG.md" -> "packages/core/CHANGELOG.md".
  */
-export function resolveWorkspaceFilePath(
+export function resolveWorkspaceMemberFilePath(
   filePath: string,
-  workspaceRelativePath: string,
+  memberRelativePath: string,
 ): string {
-  if (workspaceRelativePath === ".") return filePath;
-  return `${workspaceRelativePath}/${filePath}`;
+  if (memberRelativePath === ".") return filePath;
+  return `${memberRelativePath}/${filePath}`;
 }
 
 /** @throws */
@@ -420,7 +423,7 @@ export async function prepareChangesToCommit(
   resolvedConfig: PrepareChangesConfigParams,
   nextVersion: SemVer,
   patternContext: StringPatternContext,
-  workspaceRelativePath: string = ".",
+  memberRelativePath: string = ".",
 ): Promise<Map<string, string | null>> {
   const { triggerCommitHash, workspacePath, sourceMode } = inputs;
   const { versionFiles, changelog, commit } = resolvedConfig;
@@ -438,10 +441,10 @@ export async function prepareChangesToCommit(
       workspacePath,
       triggerCommitHash,
       patternContext,
-      workspaceRelativePath,
+      memberRelativePath,
     );
     changesData.set(
-      normalize(resolveWorkspaceFilePath(path, workspaceRelativePath)),
+      normalize(resolveWorkspaceMemberFilePath(path, memberRelativePath)),
       clContent,
     );
   } else {
@@ -458,11 +461,11 @@ export async function prepareChangesToCommit(
     workspacePath,
     format(nextVersion),
     triggerCommitHash,
-    workspaceRelativePath,
+    memberRelativePath,
   );
   for (const [vfPath, vfContent] of vfChangesData) {
     changesData.set(
-      normalize(resolveWorkspaceFilePath(vfPath, workspaceRelativePath)),
+      normalize(resolveWorkspaceMemberFilePath(vfPath, memberRelativePath)),
       vfContent,
     );
   }
@@ -562,9 +565,9 @@ type CommitChangesInputsParams = Pick<
 >;
 
 interface CommitChangesConfigParams {
-  releaseFlow: ResolvedConfig["releaseFlow"];
+  releaseFlow: RootConfigOutput["releaseFlow"];
   commit: Pick<
-    CommitConfigResolvedOutput,
+    RootConfigOutput["commit"],
     | "headerTemplate"
     | "headerTemplatePath"
     | "bodyTemplate"
@@ -578,7 +581,7 @@ interface CommitChangesConfigParams {
 export async function commitChangesToBranch(
   provider: PlatformProvider,
   inputs: CommitChangesInputsParams,
-  resolvedConfig: CommitChangesConfigParams,
+  rootConfig: CommitChangesConfigParams,
   commitData: {
     baseTreeHash: string;
     changesToCommit: Map<string, string | null>;
@@ -588,7 +591,7 @@ export async function commitChangesToBranch(
   patternContext: StringPatternContext,
 ) {
   const { triggerCommitHash, workspacePath, sourceMode } = inputs;
-  const { releaseFlow } = resolvedConfig;
+  const { releaseFlow } = rootConfig;
   const {
     headerTemplate,
     headerTemplatePath,
@@ -596,7 +599,7 @@ export async function commitChangesToBranch(
     bodyTemplatePath,
     footerTemplate,
     footerTemplatePath,
-  } = resolvedConfig.commit;
+  } = rootConfig.commit;
   const { baseTreeHash, changesToCommit, targetBranchName, force } = commitData;
 
   const resolvedChangesToCommit = new Map<string, string | null>();
@@ -683,21 +686,21 @@ export async function commitChangesToBranch(
 
 export interface ParsedReleaseAs {
   global?: string;
-  workspaces: Map<string, string>;
+  workspaceMembers: Map<string, string>;
 }
 
 /**
  * Extract and parse all Release-As / Release As footers from a parsed commit,
  * merging multi-line and comma-separated entries into one result:
  *   Release-As: 2.0.0                    -> global
- *   Release-As: core@2.0.0               -> workspace-specific
- *   Release-As: core@2.0.0, cli@3.0.0    -> multiple workspace-specific
+ *   Release-As: core@2.0.0               -> member-specific
+ *   Release-As: core@2.0.0, cli@3.0.0    -> multiple member-specific
  *   Release-As: @scope/pkg@1.0.0         -> scoped (uses lastIndexOf("@"))
  */
 export function extractReleaseAsFromCommit(commit: Commit): ParsedReleaseAs {
   const result: ParsedReleaseAs = {
     global: undefined,
-    workspaces: new Map<string, string>(),
+    workspaceMembers: new Map<string, string>(),
   };
 
   for (const note of commit.notes) {
@@ -721,7 +724,7 @@ export function extractReleaseAsFromCommit(commit: Commit): ParsedReleaseAs {
       } else {
         const name = part.substring(0, lastAtIndex);
         const version = part.substring(lastAtIndex + 1);
-        result.workspaces.set(name, version);
+        result.workspaceMembers.set(name, version);
       }
     }
   }

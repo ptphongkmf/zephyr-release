@@ -4,9 +4,9 @@ import { taskLogger } from "../logger.ts";
 import { getTextFile } from "../file.ts";
 import { jsonValueNormalizer } from "../../utils/transformers/json.ts";
 import {
-  type ConfigOutput,
-  ConfigSchema,
-} from "../../schemas/configs/config.ts";
+  type RootConfigOutput,
+  RootConfigSchema,
+} from "../../schemas/configs/root-config.ts";
 import type { InputsOutput } from "../../schemas/inputs/inputs.ts";
 import type { PlatformProvider } from "../../types/providers/platform-provider.ts";
 import { formatValibotIssues } from "../../utils/formatters/valibot.ts";
@@ -14,7 +14,7 @@ import { parseConfig } from "./config-parser.ts";
 import { transformObjKeyToCamelCase } from "../../utils/transformers/object.ts";
 import { CONFIG_PRESERVE_KEYS_AT_PATH } from "../../schemas/configs/config-preserve-keys.ts";
 
-type ResolveConfigInputsParams = Pick<
+type LoadRootConfigInputsParams = Pick<
   InputsOutput,
   | "triggerCommitHash"
   | "configPath"
@@ -23,16 +23,16 @@ type ResolveConfigInputsParams = Pick<
   | "configOverrideFormat"
 >;
 
-interface ResolvedConfigContext {
-  rawConfig: object;
-  config: ConfigOutput;
+interface LoadRootConfigResult {
+  rawRootConfig: object;
+  rootConfig: RootConfigOutput;
 }
 
 /** @throws */
-export async function resolveConfig(
+export async function loadRootConfig(
   provider: PlatformProvider,
-  inputs: ResolveConfigInputsParams,
-): Promise<ResolvedConfigContext> {
+  inputs: LoadRootConfigInputsParams,
+): Promise<LoadRootConfigResult> {
   const {
     triggerCommitHash,
     configPath,
@@ -106,7 +106,7 @@ export async function resolveConfig(
     taskLogger.info("Config override not provided. Skipping...");
   }
 
-  taskLogger.info("Resolving final config...");
+  taskLogger.info("Merging and validating root config...");
   if (
     rawParsedConfigFile && rawParsedConfigOverride &&
     parsedConfigFile && parsedConfigOverride
@@ -138,25 +138,25 @@ export async function resolveConfig(
     );
   }
 
-  const resolvedFinalConfigResult = v.safeParse(
-    ConfigSchema,
+  const parsedRootConfigResult = v.safeParse(
+    RootConfigSchema,
     parsedFinalConfig,
   );
-  if (!resolvedFinalConfigResult.success) {
+  if (!parsedRootConfigResult.success) {
     throw new Error(
-      `\`${resolveConfig.name}\` failed! ` +
-        formatValibotIssues(resolvedFinalConfigResult.issues),
+      `\`${loadRootConfig.name}\` failed! ` +
+        formatValibotIssues(parsedRootConfigResult.issues),
     );
   }
 
-  taskLogger.startGroup("Resolved config:");
+  taskLogger.startGroup("Loaded root config:");
   taskLogger.info(
-    JSON.stringify(resolvedFinalConfigResult.output, jsonValueNormalizer, 2),
+    JSON.stringify(parsedRootConfigResult.output, jsonValueNormalizer, 2),
   );
   taskLogger.endGroup();
 
   return {
-    rawConfig: rawParsedFinalConfig,
-    config: resolvedFinalConfigResult.output,
+    rawRootConfig: rawParsedFinalConfig,
+    rootConfig: parsedRootConfigResult.output,
   };
 }

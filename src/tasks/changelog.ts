@@ -732,7 +732,7 @@ export async function prepareChangelogFileToCommit(
   workspacePath: string,
   triggerCommitHash: string,
   patternContext: StringPatternContext,
-  workspaceRelativePath: string = ".",
+  memberRelativePath: string = ".",
 ): Promise<string> {
   const {
     path,
@@ -744,9 +744,9 @@ export async function prepareChangelogFileToCommit(
     fileFooterTemplatePath,
   } = changelogConfig;
 
-  const resolvedPath = workspaceRelativePath === "."
+  const resolvedPath = memberRelativePath === "."
     ? path
-    : `${workspaceRelativePath}/${path}`;
+    : `${memberRelativePath}/${path}`;
 
   const changelogSourceMode = sourceMode.overrides[path] ?? sourceMode.mode;
 

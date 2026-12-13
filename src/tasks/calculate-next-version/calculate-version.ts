@@ -27,7 +27,7 @@ export function calculateNextVersion(
   triggerCommit: Commit,
   resolvedConfig: CalculateNextVersionConfigParams,
   currentVersion: SemVer | undefined,
-  isMonorepoMode: boolean,
+  isMultiMember: boolean,
 ): SemVer {
   const {
     timeZone,
@@ -41,7 +41,7 @@ export function calculateNextVersion(
   const manualReleaseAsVersion = resolveManualReleaseAsVersion(
     triggerCommit,
     resolvedConfig,
-    isMonorepoMode,
+    isMultiMember,
   );
   if (manualReleaseAsVersion) {
     taskLogger.info(
@@ -127,13 +127,13 @@ type ResolveManualReleaseAsConfigParams = Pick<
 export function resolveManualReleaseAsVersion(
   triggerCommit: Commit,
   resolvedConfig: ResolveManualReleaseAsConfigParams,
-  isMonorepoMode: boolean,
+  isMultiMember: boolean,
 ): SemVer | undefined {
   const { name, commitTypes, allowedReleaseAsCommitTypes } = resolvedConfig;
   const parsed = extractReleaseAsFromCommit(triggerCommit);
 
-  const rawVersion = isMonorepoMode
-    ? (name ? parsed.workspaces.get(name) : undefined) ?? parsed.global
+  const rawVersion = isMultiMember
+    ? (name ? parsed.workspaceMembers.get(name) : undefined) ?? parsed.global
     : parsed.global;
   if (!rawVersion) return undefined;
 

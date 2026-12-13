@@ -42,11 +42,11 @@ interface CreateReleaseConfigParams {
 export async function createRelease(
   provider: PlatformProvider,
   inputs: CreateReleaseInputsParams,
-  config: CreateReleaseConfigParams,
+  resolvedConfig: CreateReleaseConfigParams,
   patternContext: StringPatternContext,
 ) {
   const { triggerCommitHash, workspacePath, sourceMode } = inputs;
-  const { tag } = config;
+  const { tag } = resolvedConfig;
   const {
     prerelease,
     draft,
@@ -59,7 +59,7 @@ export async function createRelease(
     bodyTemplatePath,
     footerTemplate,
     footerTemplatePath,
-  } = config.release;
+  } = resolvedConfig.release;
 
   let releaseNoteTitle: string | undefined;
   if (titleTemplatePath) {

@@ -11,16 +11,16 @@ import type {
   PreCommitVariables,
   PreReleaseVariables,
   PreTagVariables,
+  WorkspaceMemberVariableData,
   WorkspaceSummaryVariables,
-  WorkspaceVariableData,
 } from "../types/operation-variables.ts";
 import type { PlatformProvider } from "../types/providers/platform-provider.ts";
 import type { ProviderProposal } from "../types/providers/proposal.ts";
 import {
   toEnvKey,
   toOutputKey,
-  toWorkspaceEnvKey,
-  toWorkspaceOutputKey,
+  toWorkspaceMemberEnvKey,
+  toWorkspaceMemberOutputKey,
 } from "../utils/transformers/case.ts";
 import { jsonValueNormalizer } from "../utils/transformers/json.ts";
 import { format, type SemVer } from "@std/semver";
@@ -35,7 +35,7 @@ import {
   type OperationOutcome,
 } from "../constants/operation-variables.ts";
 import type { ProviderInputs } from "../types/providers/inputs.ts";
-import type { ConfigOutput } from "../schemas/configs/config.ts";
+import type { RootConfigOutput } from "../schemas/configs/root-config.ts";
 import type { InputsOutput } from "../schemas/inputs/inputs.ts";
 import { stringifyPatternContext, type StringPatternContext } from "./string-templates-and-patterns/pattern-context.ts";
 
@@ -48,8 +48,8 @@ export async function exportBaseOperationVariables(
     proposalFromBranch: ProviderProposal | undefined;
     rawInputs: ProviderInputs;
     inputs: InputsOutput;
-    rawConfig: object;
-    config: ConfigOutput;
+    rawRootConfig: object;
+    rootConfig: RootConfigOutput;
     patternContext: StringPatternContext;
   },
 ) {
@@ -60,12 +60,12 @@ export async function exportBaseOperationVariables(
     proposalFromBranch,
     rawInputs,
     inputs,
-    rawConfig,
-    config,
+    rawRootConfig,
+    rootConfig,
   } = options;
 
   let operationKind: OperationKind | undefined;
-  switch (config.releaseFlow) {
+  switch (rootConfig.releaseFlow) {
     case "review":
       operationKind = proposalForCommit
         ? OperationKinds.release
@@ -91,11 +91,11 @@ export async function exportBaseOperationVariables(
       break;
 
     case "release":
-      if (config.tag.createTag) {
+      if (rootConfig.tag.createTag) {
         operationJobs.push("create-tag");
       }
 
-      if (config.tag.createTag && config.release.createRelease) {
+      if (rootConfig.tag.createTag && rootConfig.release.createRelease) {
         operationJobs.push("create-release");
       }
 
@@ -113,8 +113,8 @@ export async function exportBaseOperationVariables(
   const prepareExportObject = {
     ...excludedInputs,
 
-    sourceMode: rawInputs.sourceMode ?? "",
-    internalSourceMode: JSON.stringify(inputs.sourceMode),
+    rawSourceMode: rawInputs.sourceMode ?? "",
+    sourceMode: JSON.stringify(inputs.sourceMode),
 
     parsedTriggerCommit: JSON.stringify(
       triggerContext.latestTriggerCommit.parsedCommit,
@@ -127,14 +127,14 @@ export async function exportBaseOperationVariables(
     workingBranchRef: workingBranchResult.ref,
     workingBranchHash: workingBranchResult.object.sha,
 
-    releaseFlow: config.releaseFlow,
+    releaseFlow: rootConfig.releaseFlow,
     operation: operationKind,
     jobs: JSON.stringify(operationJobs),
 
     startTime: startTime.toISOString(),
 
-    config: JSON.stringify(rawConfig, jsonValueNormalizer),
-    internalConfig: JSON.stringify(config, jsonValueNormalizer),
+    rawRootConfig: JSON.stringify(rawRootConfig, jsonValueNormalizer),
+    rootConfig: JSON.stringify(rootConfig, jsonValueNormalizer),
 
     proposalId: operationKind === "propose"
       ? proposalFromBranch?.id
@@ -270,21 +270,21 @@ export async function exportPostProposalVariables(
   provider: PlatformProvider,
   proposalId: string | undefined,
   releaseFlowRelatedData?: {
-    config?: ConfigOutput;
+    rootConfig?: RootConfigOutput;
   },
   patternContext?: StringPatternContext,
 ) {
-  const { config } = releaseFlowRelatedData ?? {};
+  const { rootConfig } = releaseFlowRelatedData ?? {};
 
   const operationJobs: OperationJob[] = [];
-  if (config) {
+  if (rootConfig) {
     operationJobs.push("create-commit");
 
-    if (config.tag.createTag) {
+    if (rootConfig.tag.createTag) {
       operationJobs.push("create-tag");
     }
 
-    if (config.tag.createTag && config.release.createRelease) {
+    if (rootConfig.tag.createTag && rootConfig.release.createRelease) {
       operationJobs.push("create-release");
     }
   }
@@ -422,26 +422,25 @@ export async function exportFinalOperationVariables(
 }
 
 /**
- * Export workspace-namespaced variables and a global workspace summary.
- * In monorepo mode, exports:
- * - Per-workspace: `ZR__<name>__NEXT_VERSION`, `ZR__<name>__TAG_NAME`, `ZR__<name>__PATH`
- * - Summary: `ZR_IS_MONOREPO`, `ZR_WORKSPACES` (JSON), `ZR_AFFECTED_WORKSPACES` (JSON)
- * - Current workspace shortcut: `ZR_NAME`
+ * Export workspace-member-namespaced variables and a global workspace summary.
+ * Summary variables (exported in both single-member and multi-member modes):
+ * - `ZR_IS_MULTI_MEMBER`, `ZR_NAME`, `ZR_WORKSPACE_MEMBERS` (JSON), `ZR_AFFECTED_WORKSPACE_MEMBERS` (JSON)
  *
- * In single-repo mode, exports only `ZR_IS_MONOREPO=false`.
+ * Per-member namespaced variables (multi-member mode only):
+ * - `ZR__<name>__NEXT_VERSION`, `ZR__<name>__TAG_NAME`, `ZR__<name>__RELATIVE_PATH`
  */
 export function exportWorkspaceSummaryVariables(
   provider: PlatformProvider,
-  isMonorepoMode: boolean,
-  currentWorkspaceName: string | undefined,
-  allWorkspaceData: WorkspaceVariableData[],
-  affectedWorkspaceNames: string[],
+  isMultiMember: boolean,
+  currentMemberName: string | undefined,
+  allMemberData: WorkspaceMemberVariableData[],
+  affectedMemberNames: string[],
 ) {
   const exportObject = {
-    isMonorepo: isMonorepoMode ? "true" : "false",
-    name: currentWorkspaceName ?? "",
-    workspaces: JSON.stringify(allWorkspaceData),
-    affectedWorkspaces: JSON.stringify(affectedWorkspaceNames),
+    isMultiMember: isMultiMember ? "true" : "false",
+    name: currentMemberName ?? "",
+    workspaceMembers: JSON.stringify(allMemberData),
+    affectedWorkspaceMembers: JSON.stringify(affectedMemberNames),
   } satisfies WorkspaceSummaryVariables;
 
   // Global summary variables
@@ -450,19 +449,22 @@ export function exportWorkspaceSummaryVariables(
     provider.setEnv(toEnvKey(k), v);
   });
 
-  if (!isMonorepoMode) return;
+  if (!isMultiMember) return;
 
-  // Per-workspace namespaced variables
-  for (const ws of allWorkspaceData) {
-    const wsVars = {
-      nextVersion: ws.nextVersion,
-      tagName: ws.tagName,
-      path: ws.path,
+  // Per-member namespaced variables
+  for (const member of allMemberData) {
+    const memberVars = {
+      nextVersion: member.nextVersion,
+      tagName: member.tagName,
+      relativePath: member.relativePath,
     };
 
-    Object.entries(wsVars).forEach(([varName, value]) => {
-      provider.setEnv(toWorkspaceEnvKey(ws.name, varName), value);
-      provider.setOutput(toWorkspaceOutputKey(ws.name, varName), value);
+    Object.entries(memberVars).forEach(([varName, value]) => {
+      provider.setEnv(toWorkspaceMemberEnvKey(member.name, varName), value);
+      provider.setOutput(
+        toWorkspaceMemberOutputKey(member.name, varName),
+        value,
+      );
     });
   }
 
@@ -471,9 +473,9 @@ export function exportWorkspaceSummaryVariables(
       "Workspace summary variables to export (internal key name):",
     );
     dLogger.info(JSON.stringify(exportObject, null, 2));
-    for (const ws of allWorkspaceData) {
+    for (const member of allMemberData) {
       dLogger.info(
-        `  ${ws.name}: nextVersion=${ws.nextVersion}, tagName=${ws.tagName}, path=${ws.path}`,
+        `  ${member.name}: nextVersion=${member.nextVersion}, tagName=${member.tagName}, relativePath=${member.relativePath}`,
       );
     }
     dLogger.endGroup();

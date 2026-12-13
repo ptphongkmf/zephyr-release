@@ -30,7 +30,7 @@ export async function createTag(
   provider: PlatformProvider,
   targetCommitHash: string,
   inputs: CreateTagInputsParams,
-  config: CreateTagConfigParams,
+  resolvedConfig: CreateTagConfigParams,
   patternContext: StringPatternContext,
 ) {
   const { triggerCommitHash, workspacePath, sourceMode } = inputs;
@@ -40,7 +40,7 @@ export async function createTag(
     messageTemplate,
     messageTemplatePath,
     tagger,
-  } = config.tag;
+  } = resolvedConfig.tag;
 
   let tagMessage: string | undefined;
   if (messageTemplatePath) {

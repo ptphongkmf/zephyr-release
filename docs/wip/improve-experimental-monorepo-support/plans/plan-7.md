@@ -339,7 +339,7 @@ Do not touch any of these during edits or grep sweeps:
    - Sync prose, headings, planned symbols (`buildMemberStaticPatternContext`, `"isMultiMember"`, `resolvedConfig`, `fetchWorkspaceMembersRawCommits`, `findWorkspaceMemberChangelogFromProposal`, `memberPatternContext`, `AffectedWorkspaceMember`, `affectedWorkspaceMembers`, `member`, `memberLabel`, `releasedMembers`, `memberReleaseDataList`, `relativePath`), and planned `SafeExit` strings (`"No workspace members had a version bump - nothing to release"`, `"No workspace members qualified for auto release - nothing to release"`).
 
 5. **`docs/wip/improve-experimental-monorepo-support/drafts/draft-backlog.md`**
-   - Update Items 1-3 (L20, 40, 46, 57, 59, 62, 64, 68-70, 74-79) and Item 5 (L113, 118): member / multi-member wording, `workspace-member-resolver.ts`, `resolveWorkspaceMemberFilePath`, `runSettings.rootConfig.commandHooks`, `member.resolvedConfig.commandHooks`, `workspaceMembers.<path>.commandHooks`, `docs/workspace-member-config-options.md`, and updated `docs/config-options.md` line reference.
+   - Update Items 1-3 (L20, 40, 46, 57, 59, 62, 64, 68-70, 74-79), Items 5-6 (`docs/workspace-member-config-options.md` notes), and Item 16 (path unification): member / multi-member wording, `workspace-member-resolver.ts`, `resolveWorkspaceMemberFilePath`, `runSettings.rootConfig.commandHooks`, `member.resolvedConfig.commandHooks`, `workspaceMembers.<path>.commandHooks`, `docs/workspace-member-config-options.md`, and updated `docs/config-options.md` line reference.
 
 6. **`docs/wip/improve-experimental-monorepo-support/tests/real-world/real-world-test.md`**
    - Update TOC (L20, 23, 28, 29) and matching headings (L197, 393, 768, 863) with synced anchors.

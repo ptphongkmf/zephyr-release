@@ -160,9 +160,9 @@ export function registerTransformersToTemplateEngine(
         );
       }
 
-      const isMonorepo = Boolean(this.context?.getSync(["isMonorepo"]));
+      const isMultiMember = Boolean(this.context?.getSync(["isMultiMember"]));
 
-      if (isMonorepo) {
+      if (isMultiMember) {
         return parsedReleases.output
           .map((entry) => `## ${entry.title}\n\n${entry.memberBlock}`)
           .join("\n\n");

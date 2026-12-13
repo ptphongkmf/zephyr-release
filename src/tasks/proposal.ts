@@ -3,6 +3,7 @@ import type { InputsOutput } from "../schemas/inputs/inputs.ts";
 import type { PlatformProvider } from "../types/providers/platform-provider.ts";
 import type { ProviderProposal } from "../types/providers/proposal.ts";
 import type { ReviewConfigResolvedOutput } from "../schemas/configs/modules/review-config.ts";
+import type { RootConfigOutput } from "../schemas/configs/root-config.ts";
 import type { TagConfigResolvedOutput } from "../schemas/configs/modules/tag-config.ts";
 import { getTextFile } from "./file.ts";
 import { resolveStringTemplate } from "./string-templates-and-patterns/resolve-template.ts";
@@ -60,7 +61,7 @@ export async function findOpenProposal(
 
 interface CreateProposalContentConfigParams {
   review: Pick<
-    ReviewConfigResolvedOutput,
+    RootConfigOutput["review"],
     | "headerTemplate"
     | "headerTemplatePath"
     | "bodyTemplate"
@@ -76,7 +77,7 @@ export async function createProposalContent(
     InputsOutput,
     "triggerCommitHash" | "sourceMode" | "workspacePath"
   >,
-  config: CreateProposalContentConfigParams,
+  rootConfig: CreateProposalContentConfigParams,
   patternContext: StringPatternContext,
 ): Promise<string> {
   const {
@@ -86,7 +87,7 @@ export async function createProposalContent(
     bodyTemplatePath,
     footerTemplate,
     footerTemplatePath,
-  } = config.review;
+  } = rootConfig.review;
   const { triggerCommitHash, sourceMode, workspacePath } = inputs;
 
   let proposalHeader: string;
@@ -241,7 +242,7 @@ export async function resolveWorkspaceMemberBlock(
     );
   }
 
-  // Wrap body in named per-workspace markers, join with optional header/footer
+  // Wrap body in named per-member markers, join with optional header/footer
   const namedBodyWithMarkers = [
     PROPOSAL_MARKERS.namedBodyStart(tagName),
     memberBody,
@@ -257,7 +258,7 @@ export async function resolveWorkspaceMemberBlock(
 
 interface CreateOrUpdateProposalConfigParams {
   review: Pick<
-    ReviewConfigResolvedOutput,
+    RootConfigOutput["review"],
     | "draft"
     | "titleTemplate"
     | "titleTemplatePath"
@@ -282,7 +283,7 @@ export async function createOrUpdateProposal(
     InputsOutput,
     "triggerCommitHash" | "workspacePath" | "sourceMode"
   >,
-  config: CreateOrUpdateProposalConfigParams,
+  rootConfig: CreateOrUpdateProposalConfigParams,
   patternContext: StringPatternContext,
 ): Promise<ProviderProposal> {
   const {
@@ -290,7 +291,7 @@ export async function createOrUpdateProposal(
     triggerBranchName,
     associatedProposalFromBranch,
   } = proposalData;
-  const { draft, titleTemplate } = config.review;
+  const { draft, titleTemplate } = rootConfig.review;
 
   const proposalTitle = await resolveStringTemplate(
     titleTemplate,
@@ -299,7 +300,7 @@ export async function createOrUpdateProposal(
   const proposalContent = await createProposalContent(
     provider,
     inputs,
-    config,
+    rootConfig,
     patternContext,
   );
 
@@ -343,7 +344,7 @@ export function extractChangelogFromProposal(
 
   if (changelogMap.size > 0) {
     taskLogger.info(
-      `Extracted changelog release for ${changelogMap.size} workspace(s) from merged proposal body: ` +
+      `Extracted changelog release for ${changelogMap.size} workspace member(s) from merged proposal body: ` +
         Array.from(changelogMap.keys()).join(", "),
     );
   }
@@ -351,7 +352,7 @@ export function extractChangelogFromProposal(
   return changelogMap;
 }
 
-export function findWorkspaceChangelogFromProposal(
+export function findWorkspaceMemberChangelogFromProposal(
   proposalChangelogMap: Map<string, string>,
   tagName: string,
   tagConfig: Pick<TagConfigResolvedOutput, "nameTemplate" | "matchPatterns">,
