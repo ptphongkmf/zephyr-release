@@ -1,14 +1,14 @@
-# Workspace Configuration Options <!-- omit from toc -->
+# Workspace Member Configuration Options <!-- omit from toc -->
 
-Configuration reference for workspace members in a monorepo setup.
+Configuration reference for workspace members in multi-member mode (monorepo).
 
-Each workspace member is defined under the root `workspace` property as a key-value pair, where the **key** is the relative path from the repository root, and the **value** is the workspace member configuration object.
+Each workspace member is defined under the root `workspace-members` property as a key-value pair, where the **key** is the relative path from the workspace root, and the **value** is the workspace member configuration object.
 
 ## Inheritance <!-- omit from toc -->
 
-All properties (except `name`) are **optional**. When omitted, the root config value is used. When provided, it is **deeply merged** with the root config — field-level inheritance, not full replacement.
+All properties are **optional** (except `name` and `version-files`). When omitted, the root config value is used. When provided, it is **deeply merged** with the root config - field-level inheritance, not full replacement.
 
-For example, if the root config defines 5 commit types and a workspace defines 2, the workspace will use only its 2 commit types (array replacement, not merge). But for nested objects like `tag`, only the fields you specify will override (e.g., setting `tag.name-template` overrides just that field while keeping the root's `tag.create-tag` value).
+For example, if the root config defines 5 commit types and a workspace member defines 2, the workspace member will use only its 2 commit types (array replacement, not merge). But for nested objects like `tag`, only the fields you specify will override (e.g., setting `tag.name-template` overrides just that field while keeping the root's `tag.create-tag` value).
 
 ## Example <!-- omit from toc -->
 
@@ -17,7 +17,7 @@ For example, if the root config defines 5 commit types and a workspace defines 2
   "tag": {
     "name-template": "v{{nextVersion}}"
   },
-  "workspace": {
+  "workspace-members": {
     "packages/core": {
       "name": "core",
       "version-files": [{ "path": "package.json", "selector": "$.version" }],
@@ -37,7 +37,7 @@ For example, if the root config defines 5 commit types and a workspace defines 2
 ```
 
 > [!NOTE]
-> Version file paths are **relative to the workspace root**. If `packages/core` has `"path": "package.json"`, the resolved path is `packages/core/package.json`.
+> Version file paths (`version-files > path`) and `changelog > path` are currently **relative to the workspace member directory**. If `packages/core` has `"path": "package.json"`, the resolved path is `packages/core/package.json`. Template `*-path` options and `commit > local-changes-to-commit` always resolve relative to the workspace root.
 
 ## Table of Content <!-- auto-generated, do not edit --> <!-- omit from toc -->
 
@@ -89,7 +89,7 @@ Original casing and structure are preserved ("least surprise" principle).
 | Name         | Env key                        | Output key                     |
 | ------------ | ------------------------------ | ------------------------------ |
 | `core`       | `ZR__core__NEXT_VERSION`       | `zr--core--next-version`       |
-| `@scope/pkg` | `ZR___scope_pkg__NEXT_VERSION` | `zr--@scope_pkg--next-version` |
+| `@scope/pkg` | `ZR___scope_pkg__NEXT_VERSION` | `zr--_scope_pkg--next-version` |
 
 [⬆ Back to top](#table-of-content)
 
@@ -97,10 +97,10 @@ Original casing and structure are preserved ("least surprise" principle).
 
 Type: `string`
 
-Display title for this workspace's section heading in the release proposal body.\
+Display title for this workspace member's section heading in the release proposal body.\
 The proposal body always uses this value as the heading; falls back to `name` if not set.
 
-Does not affect tag names, env vars, branch names, or any other computed value — it is purely cosmetic.
+Does not affect tag names, env vars, branch names, or any other computed value - it is purely cosmetic.
 
 [⬆ Back to top](#table-of-content)
 
@@ -109,7 +109,7 @@ Does not affect tag names, env vars, branch names, or any other computed value �
 Type: `object`\
 Default: `inherit from root`
 
-Override review/proposal behavior for this workspace. Accepts the following per-workspace properties:
+Override review/proposal behavior for this workspace member. Accepts the following per-member properties:
 
 <!-- no toc -->
 - [`review > member-header-template`](#review--member-header-template-optional)
@@ -125,9 +125,9 @@ Override review/proposal behavior for this workspace. Accepts the following per-
 
 Type: `string`
 
-String template for the per-workspace section header in the release proposal body.\
-Rendered **before** the member body markers. Appears in the PR only — **not** extracted for the GitHub Release.\
-Allowed patterns: [all fixed and dynamic string patterns](./string-templates-and-patterns.md#available-string-patterns) for this workspace.
+String template for the per-member section header in the release proposal body.\
+Rendered **before** the member body markers. Appears in the PR only - **not** extracted for the GitHub Release.\
+Allowed patterns: [all fixed and dynamic string patterns](./string-templates-and-patterns.md#available-string-patterns) for this workspace member.
 
 [⬆ Back to top](#table-of-content)
 
@@ -135,7 +135,7 @@ Allowed patterns: [all fixed and dynamic string patterns](./string-templates-and
 
 Type: `string`
 
-Path to text file containing the member header template. Overrides `member-header-template` when both are provided.\
+Path to text file containing the member header template (relative to the workspace root). Overrides `member-header-template` when both are provided.\
 To customize whether this file is fetched locally or remotely, see [source mode](./input-options.md#source-mode-optional).
 
 [⬆ Back to top](#table-of-content)
@@ -143,11 +143,11 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### review > member-body-template (Optional)
 
 Type: `string`\
-Default: [`MONOREPO_CONFIG_DEFAULTS.review.memberBodyTemplate`](../src/constants/defaults/config.ts) (`"{{ changelogRelease }}"`)
+Default: [`MULTI_MEMBER_CONFIG_DEFAULTS.review.memberBodyTemplate`](../src/constants/defaults/config.ts) (`"{{ changelogRelease }}"`)
 
-String template for the per-workspace section body in the release proposal body.\
-Wrapped in per-workspace markers and **extracted on publish** as the GitHub Release content.\
-Allowed patterns: [all fixed and dynamic string patterns](./string-templates-and-patterns.md#available-string-patterns) for this workspace.
+String template for the per-member section body in the release proposal body.\
+Wrapped in per-member markers and **extracted on publish** as the GitHub Release content.\
+Allowed patterns: [all fixed and dynamic string patterns](./string-templates-and-patterns.md#available-string-patterns) for this workspace member.
 
 > [!IMPORTANT]
 > This is the content that ends up in the GitHub Release notes. If you override this template, make sure it contains
@@ -159,7 +159,7 @@ Allowed patterns: [all fixed and dynamic string patterns](./string-templates-and
 
 Type: `string`
 
-Path to text file containing the member body template. Overrides `member-body-template` when both are provided.\
+Path to text file containing the member body template (relative to the workspace root). Overrides `member-body-template` when both are provided.\
 To customize whether this file is fetched locally or remotely, see [source mode](./input-options.md#source-mode-optional).
 
 [⬆ Back to top](#table-of-content)
@@ -168,9 +168,9 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 
 Type: `string`
 
-String template for the per-workspace section footer in the release proposal body.\
-Rendered **after** the member body markers. Appears in the PR only — **not** extracted for the GitHub Release.\
-Allowed patterns: [all fixed and dynamic string patterns](./string-templates-and-patterns.md#available-string-patterns) for this workspace.
+String template for the per-member section footer in the release proposal body.\
+Rendered **after** the member body markers. Appears in the PR only - **not** extracted for the GitHub Release.\
+Allowed patterns: [all fixed and dynamic string patterns](./string-templates-and-patterns.md#available-string-patterns) for this workspace member.
 
 [⬆ Back to top](#table-of-content)
 
@@ -178,7 +178,7 @@ Allowed patterns: [all fixed and dynamic string patterns](./string-templates-and
 
 Type: `string`
 
-Path to text file containing the member footer template. Overrides `member-footer-template` when both are provided.\
+Path to text file containing the member footer template (relative to the workspace root). Overrides `member-footer-template` when both are provided.\
 To customize whether this file is fetched locally or remotely, see [source mode](./input-options.md#source-mode-optional).
 
 [⬆ Back to top](#table-of-content)
@@ -188,7 +188,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 Type: `object`\
 Default: `inherit from root`
 
-Override auto-release trigger strategy for this workspace. See [config-options.md > auto](./config-options.md#auto-optional).
+Override auto-release trigger strategy for this workspace member. See [config-options.md > auto](./config-options.md#auto-optional).
 
 [⬆ Back to top](#table-of-content)
 
@@ -197,7 +197,7 @@ Override auto-release trigger strategy for this workspace. See [config-options.m
 Type: `string`\
 Default: `inherit from root`
 
-The initial semver version for this workspace when no previous version is found.
+The initial semver version for this workspace member when no previous version is found.
 
 [⬆ Back to top](#table-of-content)
 
@@ -205,9 +205,9 @@ The initial semver version for this workspace when no previous version is found.
 
 Type: `object | object[]`
 
-Version file(s) for this workspace. Accepts a single file object or an array of file objects. Paths are **relative to the workspace directory**. See [config-options.md > version-files](./config-options.md#version-files-required) for the full version file schema.
+Version file(s) for this workspace member. Accepts a single file object or an array of file objects. Paths are **relative to the workspace member directory**. See [config-options.md > version-files](./config-options.md#version-files-required) for the full version file schema.
 
-Note: Unlike other fields, version files DO NOT inherit from root, they are required per-workspace.
+Note: Unlike other fields, version files DO NOT inherit from root, they are required per workspace member.
 
 [⬆ Back to top](#table-of-content)
 
@@ -216,7 +216,7 @@ Note: Unlike other fields, version files DO NOT inherit from root, they are requ
 Type: `array of objects`\
 Default: `inherit from root`
 
-Override the conventional commit types recognized for this workspace. See [config-options.md > commit-types](./config-options.md#commit-types-optional).
+Override the conventional commit types recognized for this workspace member. See [config-options.md > commit-types](./config-options.md#commit-types-optional).
 
 [⬆ Back to top](#table-of-content)
 
@@ -225,7 +225,7 @@ Override the conventional commit types recognized for this workspace. See [confi
 Type: `string | string[]`\
 Default: `inherit from root`
 
-Override which commit types are allowed to trigger a "Release-As" version override for this workspace.
+Override which commit types are allowed to trigger a "Release-As" version override for this workspace member.
 
 [⬆ Back to top](#table-of-content)
 
@@ -234,7 +234,7 @@ Override which commit types are allowed to trigger a "Release-As" version overri
 Type: `object`\
 Default: `inherit from root`
 
-Override version bumping behavior for this workspace. See [config-options.md > bump-strategy](./config-options.md#bump-strategy-optional).
+Override version bumping behavior for this workspace member. See [config-options.md > bump-strategy](./config-options.md#bump-strategy-optional).
 
 [⬆ Back to top](#table-of-content)
 
@@ -243,7 +243,7 @@ Override version bumping behavior for this workspace. See [config-options.md > b
 Type: `object`\
 Default: `inherit from root`
 
-Override changelog generation behavior for this workspace. See [config-options.md > changelog](./config-options.md#changelog-optional).
+Override changelog generation behavior for this workspace member. `changelog > path` is currently relative to the workspace member directory, while template `*-path` options are always relative to the workspace root. See [config-options.md > changelog](./config-options.md#changelog-optional).
 
 [⬆ Back to top](#table-of-content)
 
@@ -252,7 +252,7 @@ Override changelog generation behavior for this workspace. See [config-options.m
 Type: `object`\
 Default: `inherit from root`
 
-Override commit configurations for this workspace. Identical to [config-options.md > commit](./config-options.md#commit-optional) but only supports the following keys:
+Override commit configurations for this workspace member (`local-changes-to-commit` and template `*-path` options are always relative to the workspace root). Identical to [config-options.md > commit](./config-options.md#commit-optional) but only supports the following keys:
 
 - [`local-changes-to-commit`](./config-options.md#commit--local-changes-to-commit-optional)
 - [`body-template`](./config-options.md#commit--body-template-optional)
@@ -265,14 +265,14 @@ Override commit configurations for this workspace. Identical to [config-options.
 Type: `object`\
 Default: `inherit from root`
 
-Override tag creation behavior for this workspace. See [config-options.md > tag](./config-options.md#tag-optional) for the full schema.
+Override tag creation behavior for this workspace member. See [config-options.md > tag](./config-options.md#tag-optional) for the full schema.
 
 #### tag > name-template (Optional)
 
 Type: `string`\
-Default: `inherit from root`, or [`MONOREPO_CONFIG_DEFAULTS.tag.nameTemplate`](../src/constants/defaults/config.ts) (`"{{ name }}-v{{ nextVersion }}"`) if not set at root
+Default: `inherit from root`, or [`MULTI_MEMBER_CONFIG_DEFAULTS.tag.nameTemplate`](../src/constants/defaults/config.ts) (`"{{ name }}-v{{ nextVersion }}"`) if not set at root
 
-Override the tag name template for this workspace. See [config-options.md > tag > name-template](./config-options.md#tag--name-template-optional).
+Override the tag name template for this workspace member. See [config-options.md > tag > name-template](./config-options.md#tag--name-template-optional).
 
 [⬆ Back to top](#table-of-content)
 
@@ -281,7 +281,7 @@ Override the tag name template for this workspace. See [config-options.md > tag 
 Type: `object`\
 Default: `inherit from root`
 
-Override release creation behavior for this workspace. See [config-options.md > release](./config-options.md#release-optional).
+Override release creation behavior for this workspace member. See [config-options.md > release](./config-options.md#release-optional).
 
 [⬆ Back to top](#table-of-content)
 
@@ -290,21 +290,21 @@ Override release creation behavior for this workspace. See [config-options.md > 
 Type: `object`\
 Default: `inherit from root`
 
-Per-workspace command hook overrides. Only per-workspace hooks are active from this config:
+Per-member command hook overrides. Only per-member hooks are active from this config:
 
-| Hook                   | Fires from workspace config? |
-| ---------------------- | ---------------------------- |
-| `preCalculateVersion`  | ✅ Per-workspace             |
-| `postCalculateVersion` | ✅ Per-workspace             |
-| `preTag`               | ✅ Per-workspace             |
-| `preRelease`           | ✅ Per-workspace             |
-| `postRelease`          | ✅ Per-workspace             |
-| `preRun`               | ❌ Root only                 |
-| `postRun`              | ❌ Root only                 |
-| `preCommit`            | ❌ Root only                 |
-| `postCommit`           | ❌ Root only                 |
-| `postProposal`         | ❌ Root only                 |
+| Hook                     | Fires from member config? |
+| ------------------------ | ------------------------- |
+| `pre-calculate-version`  | ✅ Per-member             |
+| `post-calculate-version` | ✅ Per-member             |
+| `pre-tag`                | ✅ Per-member             |
+| `pre-release`            | ✅ Per-member             |
+| `post-release`           | ✅ Per-member             |
+| `pre-run`                | ❌ Root only              |
+| `post-run`               | ❌ Root only              |
+| `pre-commit`             | ❌ Root only              |
+| `post-commit`            | ❌ Root only              |
+| `post-proposal`          | ❌ Root only              |
 
-The `ZR_NAME` environment variable is set to the current workspace name during per-workspace hook execution.
+The `ZR_NAME` environment variable is set to the current workspace member name during per-member hook execution.
 
 See [command-hooks.md](./command-hooks.md) for the full command hooks reference.

@@ -33,7 +33,7 @@ These patterns are available starting from the bootstrap phase, meaning they can
 - name, host, namespace, repository, commitPathPart, referencePathPart
 - triggerBranchName, workingBranchName
 - timeZone
-- isMonorepo
+- isMultiMember
 - timestamp, YYYY, MM, DD, HH, mm, ss (Fixed)
 - nowTimestamp, nowYYYY, nowMM, nowDD, nowHH, nowmm, nowss (Dynamic)
 
@@ -81,7 +81,7 @@ These string patterns are resolved at runtime and remain fixed for the lifetime 
 
 <br>
 
-- `{{ name }}`: Project name (set via [`name`](./config-options.md#name-optional))
+- `{{ name }}`: Project/package/module name (set via [`name`](./config-options.md#name-optional); in multi-member mode, the workspace member name)
 - `{{ host }}`: Repository host
 - `{{ namespace }}`: Repository namespace (organization or user)
 - `{{ repository }}`: Repository name
@@ -96,7 +96,7 @@ These string patterns are resolved at runtime and remain fixed for the lifetime 
 <br>
 
 - `{{ timeZone }}`: IANA time zone (set via [`time-zone`](./config-options.md#time-zone-optional))
-- `{{ isMonorepo }}`: `true` if the run is in monorepo mode, `false` otherwise
+- `{{ isMultiMember }}`: `true` if the run is in multi-member mode (monorepo), `false` otherwise
 
 ##### Datetime
 
@@ -125,14 +125,14 @@ Only available in "auto" and "review" release flow propose operation. Can be und
 
 ##### Releases
 
-- `{{ releases }}`: Array of release objects. In monorepo mode, contains one entry per workspace. In single-repo mode, contains a single entry. Each release object contains:
-  - `name`: `string`; Project name. Defaults to `"root"` in single-repo mode when [`name`](./config-options.md#name-optional) is not configured.
+- `{{ releases }}`: Array of release objects. In multi-member mode (monorepo), contains one entry per workspace member. In single-member mode (a standard repository with one project/package/module), contains a single entry. Each release object contains:
+  - `name`: `string`; Project/package/module name (workspace member name in multi-member mode). Defaults to `"root"` in single-member mode when [`name`](./config-options.md#name-optional) is not configured.
   - `nextVersion`: `string`; The next calculated semantic version
   - `tagName`: `string`; The tag name for this release
-  - `title`: `string`; Display title for this member. Defaults to `name` (or `"root"` in single-repo mode when [`name`](./config-options.md#name-optional) is not configured).
-  - `changelogRelease`: `string | undefined`; Raw changelog string for this member without markers.
+  - `title`: `string`; Display title for this workspace member. Defaults to `name` (or `"root"` in single-member mode when [`name`](./config-options.md#name-optional) is not configured).
+  - `changelogRelease`: `string | undefined`; Raw changelog string for this workspace member without markers.
     > [!NOTE]
-    > `releases[i].changelogRelease` differs from the flat `{{ changelogRelease }}` pattern (which only holds the last evaluated workspace's value at root). Use this field in custom root templates if you need per-workspace changelogs.
+    > `releases[i].changelogRelease` differs from the flat `{{ changelogRelease }}` pattern (which only holds the last evaluated workspace member's value at root). Use this field in custom root templates if you need per-member changelogs.
   - `memberHeader`: `string | undefined`; Pre-resolved header (PR-only content).
   - `memberBody`: `string | undefined`; Pre-resolved body content (no markers).
   - `memberFooter`: `string | undefined`; Pre-resolved footer (PR-only content).
@@ -172,7 +172,7 @@ Usage: [`release-section-heading-template`](./config-options.md#changelog--relea
 
 Usage: [`release-section-entry-template`](./config-options.md#changelog--release-section-entry-template-optional) and [`release-breaking-section-entry-template`](./config-options.md#changelog--release-breaking-section-entry-template-optional)
 
-- `{{ commit }}`: The full parsed and resolved commit object. See [ResolvedCommit](../src/tasks/commit.ts#L128-L137) for the structure
+- `{{ commit }}`: The full parsed and resolved commit object. See [ResolvedCommit](../src/tasks/commit.ts#L133-L142) for the structure
 - `{{ hash }}`: string; commit hash
 - `{{ type }}`: string; commit type
 - `{{ scope }}`: string; commit scope
@@ -210,7 +210,7 @@ Custom transformers.
   - Usage: `{{ text | wrap_compare_latest_tag: currentTag, skip }}` or `{{ text | wrap_compare_latest_tag: currentTag }}`
 
 - `format_commit_references: commit`: Formats the current text to find references (like #12) and transforms them into markdown links using the provided commit context. Usually used for [entry template](./config-options.md#changelog--release-section-entry-template-optional)
-  - commit: [`ResolvedCommit`](../src/tasks/commit.ts#L128-L137) or [`an object with shape { references: { prefix: string, issue: string }[] }`](../src/tasks/string-templates-and-patterns/transformers.ts#L185-L187)
+  - commit: [`ResolvedCommit`](../src/tasks/commit.ts#L133-L142) or [`an object with shape { references: { prefix: string, issue: string }[] }`](../src/tasks/string-templates-and-patterns/transformers.ts#L185-L187)
   - Usage: `{{ text | format_commit_references: commit }}`
 
 - `format_release_tags: separator`: Formats an array of release objects into a single string by extracting and joining the `tagName` from each release. It strictly requires an array of objects with the shape `{ tagName: string }`. Usually, this is the built-in `{{ releases }}` object, but you can provide a custom pattern if desired.
@@ -218,8 +218,8 @@ Custom transformers.
   - Usage: `{{ releases | format_release_tags: " and " }}`
 
 - `format_proposal_body`: Formats an array of release objects into the full release proposal (PR/MR) body. Strictly requires an array of objects with the shape `{ title: string, memberBlock: string }` (usually the built-in `{{ releases }}` object).
-  - In single-repo mode (`isMonorepo` is false), outputs `memberBlock` directly without section headings.
-  - In monorepo mode (`isMonorepo` is true), outputs each workspace section prefixed with a `## {title}` heading:
+  - In single-member mode (`isMultiMember` is false), outputs `memberBlock` directly without section headings.
+  - In multi-member mode (monorepo; `isMultiMember` is true), outputs each workspace member section prefixed with a `## {title}` heading:
   
     ```markdown
     ## {title}
@@ -227,7 +227,7 @@ Custom transformers.
     {memberBlock}
     ```
 
-    Multiple workspace sections are joined by double newlines (`\n\n`).
+    Multiple workspace member sections are joined by double newlines (`\n\n`).
   - Usage: `{{ releases | format_proposal_body }}`
 
 ### LiquidJS built-in Transformers

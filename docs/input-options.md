@@ -26,7 +26,7 @@ Authentication token for Zephyr Release operations.
 Type: `string`\
 Default: `".zephyr-release/config.json"`
 
-Path to the Zephyr Release config file, relative to the project root.
+Path to the Zephyr Release config file, relative to the workspace root.
 
 ### config-format (Optional)
 
@@ -128,4 +128,4 @@ Tie version file resolution to a specific file path (matching your [`version-fil
 > If `source-mode` is set to `local` (globally or for a specific path override), a valid local workspace must exist. If required files are missing from the disk, the operation will fail with an error to prevent state mismatch between the local environment and the remote provider.
 
 > [!NOTE]
-> **Monorepo mode:** All paths used in source-mode (template paths, changelog body override paths, etc.) are always **relative to the repository root**, even when defined inside a workspace member config. Only `version-files > path` and `changelog > path` are auto-resolved relative to the workspace directory. See [workspace-config-options.md](./workspace-config-options.md) for details.
+> **Multi-member mode (monorepo):** All paths used in source-mode (template paths, changelog body override paths, etc.) are always **relative to the workspace root**, even when defined inside a workspace member config. Only `version-files > path` and `changelog > path` are auto-resolved relative to the workspace member directory. See [workspace-member-config-options.md](./workspace-member-config-options.md) for details.

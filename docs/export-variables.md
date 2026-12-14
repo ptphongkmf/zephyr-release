@@ -31,8 +31,8 @@ These variables are available starting from the first [`command-hooks > pre-run`
 - [configFormat](#configformat)
 - [configOverride](#configoverride)
 - [configOverrideFormat](#configoverrideformat)
+- [rawSourceMode](#rawsourcemode)
 - [sourceMode](#sourcemode)
-- [internalSourceMode](#internalsourcemode)
 - [parsedTriggerCommit](#parsedtriggercommit)
 - [parsedTriggerCommitList](#parsedtriggercommitlist)
 - [workingBranchName](#workingbranchname)
@@ -47,8 +47,8 @@ These variables are available starting from the first [`command-hooks > pre-run`
 
 These variables are exposed continuously throughout the operation, and their values are updated for each stage. Additionally, although they are labeled as available at all times, a value might or might not exist during some stages (such as `proposalId`).
 
-- [config](#config)
-- [internalConfig](#internalconfig)
+- [rawRootConfig](#rawrootconfig)
+- [rootConfig](#rootconfig)
 - [patternContext](#patterncontext)
 - [proposalId](#proposalid)
 
@@ -126,7 +126,7 @@ Trigger branch name
 
 #### workspacePath
 
-Workspace path
+Absolute path to the local workspace (repository) root directory
 
 - Output: `zr-workspace-path`
 - Env: `ZR_WORKSPACE_PATH`
@@ -159,19 +159,19 @@ Config override format
 - Output: `zr-config-override-format`
 - Env: `ZR_CONFIG_OVERRIDE_FORMAT`
 
+#### rawSourceMode
+
+Raw source mode input string from workflow inputs, preserved as-is
+
+- Output: `zr-raw-source-mode`
+- Env: `ZR_RAW_SOURCE_MODE`
+
 #### sourceMode
 
-Source mode string from inputs, preserved as-is (JSON stringified)
+Validated and normalized source mode object (JSON stringified). The object has the shape `{ mode: "remote" | "local", overrides?: Record<string, "remote" | "local"> }`, where `overrides` is a map of file paths to mode values. See [source mode docs](./input-options.md#source-mode-optional).
 
-- Output: `zr-source-mode-str`
-- Env: `ZR_SOURCE_MODE_STR`
-
-#### internalSourceMode
-
-Internally resolved source mode object (JSON stringified). The object has the shape `{ mode: "remote" | "local", overrides?: Record<string, "remote" | "local"> }`, where `overrides` is a map of file paths to mode values. See [source mode docs](./input-options.md#source-mode-optional).
-
-- Output: `zr-internal-source-mode`
-- Env: `ZR_INTERNAL_SOURCE_MODE`
+- Output: `zr-source-mode`
+- Env: `ZR_SOURCE_MODE`
 
 #### parsedTriggerCommit
 
@@ -236,19 +236,19 @@ The operation start time in ISO format
 - Output: `zr-start-time`
 - Env: `ZR_START_TIME`
 
-#### config
+#### rawRootConfig
 
-**Current** resolved config object taken directly from the user, preserved as-is (JSON stringified). This value updates dynamically if a stdout config override is applied during execution, ensuring it always reflects the active configuration rules.
+**Current** raw root config object taken directly from the user, preserved as-is (JSON stringified). This value updates dynamically if a stdout config override is applied during execution, ensuring it always reflects the active configuration rules.
 
-- Output: `zr-config`
-- Env: `ZR_CONFIG`
+- Output: `zr-raw-root-config`
+- Env: `ZR_RAW_ROOT_CONFIG`
 
-#### internalConfig
+#### rootConfig
 
-**Current** internally resolved config object, with camelCase keys and normalized values (e.g., a prop that accepts a string or an array is normalized to an array containing a single string) (JSON stringified). This value also updates dynamically if a stdout config override is applied during execution. For schema shape see: [config.ts](../src/schemas/configs/config.ts)
+**Current** validated and normalized root config object, with camelCase keys and normalized values (e.g., a prop that accepts a string or an array is normalized to an array containing a single string) (JSON stringified). This value also updates dynamically if a stdout config override is applied during execution. For schema shape see: [root-config.ts](../src/schemas/configs/root-config.ts)
 
-- Output: `zr-internal-config`
-- Env: `ZR_INTERNAL_CONFIG`
+- Output: `zr-root-config`
+- Env: `ZR_ROOT_CONFIG`
 
 #### patternContext
 
@@ -327,48 +327,48 @@ The outcome status of the operation. Possible values are "success" (completed su
 - Output: `zr-outcome`
 - Env: `ZR_OUTCOME`
 
-## Workspace Variables (Monorepo Mode)
+## Workspace Member Variables (Multi-Member / Monorepo Mode)
 
-When operating in monorepo mode (i.e., the config has a [`workspace`](./config-options.md#workspace-optional) property), additional variables are exported.
+Summary variables below are exported in both single-member and multi-member (monorepo) modes. When operating in multi-member mode (monorepo, i.e., the config has a [`workspace-members`](./config-options.md#workspace-members-optional) property), per-member namespaced variables are also exported.
 
 ### Summary Variables
 
-These are exported after all per-workspace version calculations complete, before the commit phase.
+These are exported after all per-member version calculations complete, before the commit phase.
 
-#### isMonorepo
+#### isMultiMember
 
-Whether the operation is running in monorepo mode.
+Whether the operation is running in multi-member mode (monorepo).
 
-- Output: `zr-is-monorepo`
-- Env: `ZR_IS_MONOREPO`
+- Output: `zr-is-multi-member`
+- Env: `ZR_IS_MULTI_MEMBER`
 - Value: `"true"` or `"false"`
 
 #### name
 
-The current workspace name. Updated during per-workspace phases.
+The current workspace member name. Updated during per-member phases.
 
 - Output: `zr-name`
 - Env: `ZR_NAME`
 
-#### workspaces
+#### workspaceMembers
 
-JSON array of all workspace data objects. Each object contains: `name`, `nextVersion`, `tagName`, `path`.
+JSON array of all workspace member data objects. Each object contains: `name`, `nextVersion`, `tagName`, `relativePath`.
 
-- Output: `zr-workspaces`
-- Env: `ZR_WORKSPACES`
-- Value: `[{"name":"core","nextVersion":"1.2.3","tagName":"core-v1.2.3","path":"packages/core"}, ...]`
+- Output: `zr-workspace-members`
+- Env: `ZR_WORKSPACE_MEMBERS`
+- Value: `[{"name":"core","nextVersion":"1.2.3","tagName":"core-v1.2.3","relativePath":"packages/core"}, ...]`
 
-#### affectedWorkspaces
+#### affectedWorkspaceMembers
 
-JSON array of affected workspace names (workspaces with changes since their last release). In single-repo mode without a `name` configured, the name defaults to `"root"`.
+JSON array of affected workspace member names (workspace members with changes since their last release). In single-member mode without a `name` configured, the name defaults to `"root"`.
 
-- Output: `zr-affected-workspaces`
-- Env: `ZR_AFFECTED_WORKSPACES`
-- Value: `["core","cli"]` (monorepo) or `["root"]` (single-repo without name) or `["myapp"]` (single-repo with name)
+- Output: `zr-affected-workspace-members`
+- Env: `ZR_AFFECTED_WORKSPACE_MEMBERS`
+- Value: `["core","cli"]` (multi-member mode) or `["root"]` (single-member mode without name) or `["myapp"]` (single-member mode with name)
 
-### Per-Workspace Namespaced Variables
+### Per-Member Namespaced Variables
 
-In monorepo mode, each workspace also gets **namespaced** env and output variables. These are useful for accessing specific workspace data in downstream CI/CD steps.
+In multi-member mode (monorepo), each workspace member also gets **namespaced** env and output variables. These are useful for accessing specific workspace member data in downstream CI/CD steps.
 
 #### Naming Convention
 
@@ -379,7 +379,7 @@ In monorepo mode, each workspace also gets **namespaced** env and output variabl
 
 #### Name Sanitization Rules
 
-Workspace names may contain characters that are invalid in environment variable or output names. The following rules are applied:
+Workspace member names may contain characters that are invalid in environment variable or output names. The following rules are applied:
 
 - **Env vars**: any character not matching `[a-zA-Z0-9_]` is replaced with `_`
 - **Output keys**: any character not matching `[a-zA-Z0-9_-]` is replaced with `_`
@@ -389,15 +389,15 @@ Workspace names may contain characters that are invalid in environment variable 
 | Original Name | Env Prefix | Output Prefix |
 |---|---|---|
 | `core` | `ZR__core__` | `zr--core--` |
-| `@scope/pkg` | `ZR___scope_pkg__` | `zr--@scope_pkg--` |
+| `@scope/pkg` | `ZR___scope_pkg__` | `zr--_scope_pkg--` |
 | `my-lib` | `ZR__my_lib__` | `zr--my-lib--` |
 
 #### Available Namespaced Variables
 
-For each workspace, the following variables are exported:
+For each workspace member, the following variables are exported:
 
 | Variable | Env Example | Output Example |
 |---|---|---|
 | `nextVersion` | `ZR__core__NEXT_VERSION` | `zr--core--next-version` |
 | `tagName` | `ZR__core__TAG_NAME` | `zr--core--tag-name` |
-| `path` | `ZR__core__PATH` | `zr--core--path` |
+| `relativePath` | `ZR__core__RELATIVE_PATH` | `zr--core--relative-path` |

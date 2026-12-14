@@ -180,10 +180,11 @@ Some example [config files](./examples/).
       - [\> post-release \> same properties as command-hooks \> pre-run](#-post-release--same-properties-as-command-hooks--pre-run)
     - [command-hooks \> post-run (Optional)](#command-hooks--post-run-optional)
       - [\> post-run \> same properties as command-hooks \> pre-run](#-post-run--same-properties-as-command-hooks--pre-run)
+  - [workspace-members (Optional)](#workspace-members-optional)
 - [Type Definitions](#type-definitions)
   - [AutoStrategy](#autostrategy)
   - [SemverExtension](#semverextension)
-  - [workspace (Optional)](#workspace-optional)
+  - [WorkspaceMemberConfig](#workspacememberconfig)
 
 ## Properties
 
@@ -237,7 +238,7 @@ Type: `object`\
 Configuration specific to the `"review"` release flow. Defines how release proposals (such as PRs, MRs, ...) are generated, formatted, and tracked.
 
 > [!NOTE]
-> In monorepo mode, per-workspace proposal body content is configured via `review.member-body-template` and related fields on each workspace member, not via the root `body-template`. See [workspace-config-options.md > review](./workspace-config-options.md#review-optional).
+> In multi-member mode (monorepo), per-member proposal body content is configured via `review.member-body-template` and related fields on each workspace member, not via the root `body-template`. See [workspace-member-config-options.md > review](./workspace-member-config-options.md#review-optional).
 
 [⬆ Back to top](#table-of-content)
 
@@ -253,7 +254,7 @@ If enabled, the proposal will be created as draft.
 #### review > working-branch-name-template (Optional)
 
 Type: `string`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.review.workingBranchNameTemplate`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.review.workingBranchNameTemplate`](../src/constants/defaults/config.ts)
 
 String template for branch name that Zephyr Release will use.\
 Allowed patterns to use are: fixed base string patterns.
@@ -265,7 +266,7 @@ Allowed patterns to use are: fixed base string patterns.
 #### review > title-template (Optional)
 
 Type: `string`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.review.titleTemplate`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.review.titleTemplate`](../src/constants/defaults/config.ts)
 
 String template for proposal title, using with string patterns like `{{ releases | format_release_tags }}`.\
 Allowed patterns to use are: [all fixed and dynamic string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -284,7 +285,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### review > header-template (Optional)
 
 Type: `string`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.review.headerTemplate`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.review.headerTemplate`](../src/constants/defaults/config.ts)
 
 String template for proposal header, using with string patterns like `{{ nextVersion }}`.\
 Allowed patterns to use are: [all fixed and dynamic string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -303,7 +304,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### review > body-template (Optional)
 
 Type: `string`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.review.bodyTemplate`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.review.bodyTemplate`](../src/constants/defaults/config.ts)
 
 String template for proposal body, using with string patterns like `{{ releases | format_proposal_body }}`.\
 Allowed patterns to use are: [all fixed and dynamic string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -322,7 +323,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### review > footer-template (Optional)
 
 Type: `string`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.review.footerTemplate`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.review.footerTemplate`](../src/constants/defaults/config.ts)
 
 String template for proposal footer, using with string patterns.\
 Allowed patterns to use are: [all fixed and dynamic string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -503,7 +504,7 @@ When reading or bumping versions, the action uses the primary file's version to 
 Other version files (if any) are then synchronized to match the primary version.
 
 > [!NOTE]
-> Required at root in single-repo mode (when `workspace` is not set). Disallowed at root in monorepo mode; define `version-files` inside each workspace member instead.
+> Required at root in single-member mode (when `workspace-members` is not set). Disallowed at root in multi-member mode (monorepo); define `version-files` inside each workspace member instead.
 
 [⬆ Back to top](#table-of-content)
 
@@ -511,7 +512,7 @@ Other version files (if any) are then synchronized to match the primary version.
 
 Type: `string`
 
-Path to the version file, relative to the project root. To customize whether this file is fetched locally or remotely, see [source mode](./input-options.md#source-mode-optional).
+Path to the version file, relative to the workspace root (in multi-member mode, currently resolved relative to the workspace member directory). To customize whether this file is fetched locally or remotely, see [source mode](./input-options.md#source-mode-optional).
 
 [⬆ Back to top](#table-of-content)
 
@@ -553,7 +554,7 @@ Marks this file as the primary source of truth for the current version.
 ### commit-types (Optional)
 
 Type: `array of objects`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.commitTypes`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.commitTypes`](../src/constants/defaults/config.ts)
 
 **Properties:** [`type`](#commit-types--type-required), [`section`](#commit-types--section-optional), [`section-alt`](#commit-types--section-alt-optional), [`hidden`](#commit-types--hidden-optional)
 
@@ -670,7 +671,7 @@ Treats minor changes as patch version bumps in pre-1.0 (0.x.x) releases.
 #### bump-strategy > major (Optional)
 
 Type: `object`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.major`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.bumpStrategy.major`](../src/constants/defaults/config.ts)
 
 Strategy for major version bumps (x.0.0).
 
@@ -708,7 +709,7 @@ Note: In JSON/JSONC files you can use `"Infinity"` or `"infinity"`; in JSON5 you
 #### bump-strategy > minor (Optional)
 
 Type: `object`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.minor`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.bumpStrategy.minor`](../src/constants/defaults/config.ts)
 
 Strategy for minor version bumps (0.x.0).
 
@@ -727,7 +728,7 @@ Same as [`bump-strategy > major`](#bump-strategy--major-optional).
 #### bump-strategy > patch (Optional)
 
 Type: `object`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.bumpStrategy.patch`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.bumpStrategy.patch`](../src/constants/defaults/config.ts)
 
 Strategy for patch version bumps (0.0.x).
 
@@ -837,7 +838,7 @@ Enable/disable writing changelog to file. When disabled, changelogs are still ge
 Type: `string`\
 Default: `"CHANGELOG.md"`
 
-Path to the file where the generated changelog will be written to, relative to the project root.
+Path to the file where the generated changelog will be written to, relative to the workspace root (in multi-member mode, currently resolved relative to the workspace member directory).
 
 To customize whether this file is fetched locally or remotely, see [source mode](./input-options.md#source-mode-optional).
 
@@ -872,7 +873,7 @@ Defines the sorting algorithm used to order the commits (and their groups, if a 
 #### changelog > file-header-template (Optional)
 
 Type: `string`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.changelog.fileHeaderTemplate`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.fileHeaderTemplate`](../src/constants/defaults/config.ts)
 
 String template for changelog file header, using with string patterns like `{{ nextVersion }}`. Placed above any changelog content.\
 Allowed patterns to use are: [all string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -892,7 +893,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### changelog > file-release-template (Optional)
 
 Type: `string`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.changelog.fileReleaseTemplate`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.fileReleaseTemplate`](../src/constants/defaults/config.ts)
 
 String template for the individual release block inserted into the changelog file.\
 To use your alternative configuration, set this to `"{{ changelogReleaseAlt }}"`.
@@ -951,7 +952,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### changelog > release-section-heading-template (Optional)
 
 Type: `string`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseSectionHeadingTemplate`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.releaseSectionHeadingTemplate`](../src/constants/defaults/config.ts)
 
 String template for heading of a changelog release section, using with string patterns like `{{ section }}`.\
 Allowed patterns to use are: [all string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -976,7 +977,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### changelog > release-section-entry-template (Optional)
 
 Type: `string`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseSectionEntryTemplate`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.releaseSectionEntryTemplate`](../src/constants/defaults/config.ts)
 
 String template for each entries in the changelog release sections.\
 Allowed patterns to use are: [all string patterns](./string-templates-and-patterns.md#available-string-patterns) and [dynamic patterns](./string-templates-and-patterns.md#dynamic-string-patterns).
@@ -1023,7 +1024,7 @@ Heading of a changelog release BREAKING section.
 #### changelog > release-breaking-section-entry-template (Optional)
 
 Type: `string`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseBreakingSectionEntryTemplate`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.releaseBreakingSectionEntryTemplate`](../src/constants/defaults/config.ts)
 
 Basically the same as `release-section-entry-template`, but for breaking changes specifically. If not provided, falls back to `release-section-entry-template`.\
 Allowed patterns to use are: [all string patterns](./string-templates-and-patterns.md#available-string-patterns) and [dynamic patterns](./string-templates-and-patterns.md#dynamic-string-patterns).
@@ -1098,7 +1099,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### changelog > release-section-heading-template-alt (Optional)
 
 Type: `string`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.changelog.releaseSectionHeadingTemplateAlt`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.changelog.releaseSectionHeadingTemplateAlt`](../src/constants/defaults/config.ts)
 
 String template for alternative heading of a changelog release section. Allowed string patterns and special dynamic patterns are the same as [`release-section-heading-template`](#changelog--release-section-heading-template-optional).
 
@@ -1207,7 +1208,7 @@ Configuration specific to commits. These templates are used to build the commit 
 
 Type: `string | string[]`
 
-Additional local changes to include in the commit (add, modify, or delete files). Accepts a path or an array of paths/globs. Paths are relative to the repo root.
+Additional local changes to include in the commit (add, modify, or delete files). Accepts a path or an array of paths/globs. Paths are relative to the workspace root.
 
 To include all changes, you can use a glob pattern such as `"**/*"`.
 
@@ -1216,7 +1217,7 @@ To include all changes, you can use a glob pattern such as `"**/*"`.
 #### commit > header-template (Optional)
 
 Type: `string`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.commit.headerTemplate`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.commit.headerTemplate`](../src/constants/defaults/config.ts)
 
 String template for commit header, using with string patterns like `{{ releases | format_release_tags }}`. You can optionally include a CI skip token here (or body/footer) to prevent downstream pipeline runs (e.g., `[skip ci]` or `[ci skip]` for GitHub, GitLab, and Bitbucket).\
 Allowed patterns to use are: [all fixed and dynamic string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -1292,7 +1293,7 @@ Enable/disable tag creation. If disabled, create release note will also be skipp
 #### tag > name-template (Optional)
 
 Type: `string`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.tag.nameTemplate`](../src/constants/defaults/config.ts) (single-repo) or [`MONOREPO_CONFIG_DEFAULTS.tag.nameTemplate`](../src/constants/defaults/config.ts) (monorepo)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.tag.nameTemplate`](../src/constants/defaults/config.ts) (single-member mode) or [`MULTI_MEMBER_CONFIG_DEFAULTS.tag.nameTemplate`](../src/constants/defaults/config.ts) (multi-member mode)
 
 String template for tag name, using with string patterns like `{{ nextVersion }}`. Available in [string templates](./string-templates-and-patterns.md) as `{{ tagName }}`. Also used to auto-derive a match pattern for finding existing release tags.\
 Allowed patterns to use in template are: [all string patterns](./string-templates-and-patterns.md#available-string-patterns) (except `{{ tagName }}` itself).
@@ -1334,7 +1335,7 @@ Furthermore, if you are using temporary or shared cloud runners, you should alwa
 #### tag > message-template (Optional)
 
 Type: `string`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.tag.messageTemplate`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.tag.messageTemplate`](../src/constants/defaults/config.ts)
 
 String template for the Git annotated or signed tag message.\
 Allowed patterns to use are: [all string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -1436,7 +1437,7 @@ If enabled, the release will be set as the latest release.
 #### release > title-template (Optional)
 
 Type: `string`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.release.titleTemplate`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.release.titleTemplate`](../src/constants/defaults/config.ts)
 
 String template for release note title, using with string patterns like `{{ tagName }}`.\
 Allowed patterns to use are: [all string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -1475,7 +1476,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 #### release > body-template (Optional)
 
 Type: `string`\
-Default: [`SINGLE_REPO_CONFIG_DEFAULTS.release.bodyTemplate`](../src/constants/defaults/config.ts)
+Default: [`SINGLE_MEMBER_CONFIG_DEFAULTS.release.bodyTemplate`](../src/constants/defaults/config.ts)
 
 String template for release note body, using with string patterns like `{{ changelogRelease }}`.\
 Allowed patterns to use are: [all string patterns](./string-templates-and-patterns.md#available-string-patterns).
@@ -1515,7 +1516,7 @@ To customize whether this file is fetched locally or remotely, see [source mode]
 
 Type: `string | string[]`
 
-List of local asset path(s) to attach to the release. Accepts a single string or an array of strings. Paths are relative to the repository root.
+List of local asset path(s) to attach to the release. Accepts a single string or an array of strings. Paths are relative to the workspace root.
 
 [⬆ Back to top](#table-of-content)
 
@@ -1524,7 +1525,7 @@ List of local asset path(s) to attach to the release. Accepts a single string or
 Type: `object`\
 **Properties:** [`timeout`](#command-hooks--timeout-optional), [`continue-on-error`](#command-hooks--continue-on-error-optional), [`stdout-override-format`](#command-hooks--stdout-override-format-optional), [`pre-run`](#command-hooks--pre-run-optional), [`pre-calculate-version`](#command-hooks--pre-calculate-version-optional), [`post-calculate-version`](#command-hooks--post-calculate-version-optional), [`pre-commit`](#command-hooks--pre-commit-optional), [`post-commit`](#command-hooks--post-commit-optional), [`post-proposal`](#command-hooks--post-proposal-optional), [`pre-tag`](#command-hooks--pre-tag-optional), [`pre-release`](#command-hooks--pre-release-optional), [`post-release`](#command-hooks--post-release-optional), [`post-run`](#command-hooks--post-run-optional)
 
-Command hooks to run at different phases of the operation. Each command runs from the repository root.
+Command hooks to run at different phases of the operation. Each command runs from the workspace root.
 
 [⬆ Back to top](#table-of-content)
 
@@ -1560,7 +1561,7 @@ Supported formats: `json`, `jsonc`, `json5`, `yaml`, `toml`, `auto` (best-effort
 
 Type: `string | object | (string | object)[]`
 
-Commands to run at the very start of the operation, before any actions are taken. Each command runs from the repository root.\
+Commands to run at the very start of the operation, before any actions are taken. Each command runs from the workspace root.\
 Can be specified as a single command string, a configuration object (to configure `timeout`, `continue-on-error`, and `stdout-override-format`), or an array of these.\
 Available variables that cmds can use: see [Export operation variables](./export-variables.md).
 
@@ -1607,7 +1608,7 @@ Default: Base default stdout-override-format
 
 Type: `string | object | (string | object)[]`
 
-Commands to run after commits are parsed but before version calculation. Each command runs from the repository root.\
+Commands to run after commits are parsed but before version calculation. Each command runs from the workspace root.\
 Useful for printing a stdout config override to manipulate bump logic based on commit data.\
 Can be specified as a single command string, a configuration object (to configure `timeout`, `continue-on-error`, and `stdout-override-format`), or an array of these.\
 Available variables that cmds can use: see [Export operation variables](./export-variables.md).
@@ -1628,7 +1629,7 @@ Same as [`command-hooks > pre-run`](#command-hooks--pre-run-optional).
 
 Type: `string | object | (string | object)[]`
 
-Commands to run after version is calculated but before files are modified. Each command runs from the repository root.\
+Commands to run after version is calculated but before files are modified. Each command runs from the workspace root.\
 Useful for syncing external metadata using the newly resolved `nextVersion`.\
 Can be specified as a single command string, a configuration object (to configure `timeout`, `continue-on-error`, and `stdout-override-format`), or an array of these.\
 Available variables that cmds can use: see [Export operation variables](./export-variables.md).
@@ -1649,7 +1650,7 @@ Same as [`command-hooks > pre-run`](#command-hooks--pre-run-optional).
 
 Type: `string | object | (string | object)[]`
 
-Commands to run after changelog and version files are written to disk, but before `git commit`. Each command runs from the repository root.\
+Commands to run after changelog and version files are written to disk, but before `git commit`. Each command runs from the workspace root.\
 Useful for running formatters, linters, or custom replacements on the generated files before they enter git history.\
 Can be specified as a single command string, a configuration object (to configure `timeout`, `continue-on-error`, and `stdout-override-format`), or an array of these.\
 Available variables that cmds can use: see [Export operation variables](./export-variables.md).
@@ -1670,7 +1671,7 @@ Same as [`command-hooks > pre-run`](#command-hooks--pre-run-optional).
 
 Type: `string | object | (string | object)[]`
 
-Commands to run after changes are committed and pushed. Each command runs from the repository root.\
+Commands to run after changes are committed and pushed. Each command runs from the workspace root.\
 Can be specified as a single command string, a configuration object (to configure `timeout`, `continue-on-error`, and `stdout-override-format`), or an array of these.\
 Available variables that cmds can use: see [Export operation variables](./export-variables.md).
 
@@ -1690,7 +1691,7 @@ Same as [`command-hooks > pre-run`](#command-hooks--pre-run-optional).
 
 Type: `string | object | (string | object)[]`
 
-Commands to run after the Release Proposal (PR, MR, ...) is created or updated. Each command runs from the repository root.\
+Commands to run after the Release Proposal (PR, MR, ...) is created or updated. Each command runs from the workspace root.\
 Useful for triggering downstream CI jobs or proposal review notifications.\
 Can be specified as a single command string, a configuration object (to configure `timeout`, `continue-on-error`, and `stdout-override-format`), or an array of these.\
 Available variables that cmds can use: see [Export operation variables](./export-variables.md).
@@ -1711,7 +1712,7 @@ Same as [`command-hooks > pre-run`](#command-hooks--pre-run-optional).
 
 Type: `string | object | (string | object)[]`
 
-Commands to run before the Git tag is created. Each command runs from the repository root.\
+Commands to run before the Git tag is created. Each command runs from the workspace root.\
 Useful for final guardrails or external API sanity checks before cutting the permanent tag.\
 Can be specified as a single command string, a configuration object (to configure `timeout`, `continue-on-error`, and `stdout-override-format`), or an array of these.\
 Available variables that cmds can use: see [Export operation variables](./export-variables.md).
@@ -1732,7 +1733,7 @@ Same as [`command-hooks > pre-run`](#command-hooks--pre-run-optional).
 
 Type: `string | object | (string | object)[]`
 
-Commands to run after the Git tag is created but before the platform release (GitHub Release, etc.). Each command runs from the repository root.\
+Commands to run after the Git tag is created but before the platform release (GitHub Release, etc.). Each command runs from the workspace root.\
 Useful for building/compiling binaries so they can be atomically attached during the release creation step.\
 Can be specified as a single command string, a configuration object (to configure `timeout`, `continue-on-error`, and `stdout-override-format`), or an array of these.\
 Available variables that cmds can use: see [Export operation variables](./export-variables.md).
@@ -1753,7 +1754,7 @@ Same as [`command-hooks > pre-run`](#command-hooks--pre-run-optional).
 
 Type: `string | object | (string | object)[]`
 
-Commands to run after the platform release is fully live and assets are attached. Each command runs from the repository root.\
+Commands to run after the platform release is fully live and assets are attached. Each command runs from the workspace root.\
 Useful for announcements, webhooks, and publishing packages to external registries.\
 Can be specified as a single command string, a configuration object (to configure `timeout`, `continue-on-error`, and `stdout-override-format`), or an array of these.\
 Available variables that cmds can use: see [Export operation variables](./export-variables.md).
@@ -1774,7 +1775,7 @@ Same as [`command-hooks > pre-run`](#command-hooks--pre-run-optional).
 
 Type: `string | object | (string | object)[]`
 
-Commands to run after the main operation. Each command runs from the repository root.\
+Commands to run after the main operation. Each command runs from the workspace root.\
 These commands will always run regardless of operation outcome (success, skipped or failure). It is recommended to check the outcome export variable if your script should only run under specific conditions.\
 Can be specified as a single command string, a configuration object (to configure `timeout`, `continue-on-error`, and `stdout-override-format`), or an array of these.\
 Available variables that cmds can use: see [Export operation variables](./export-variables.md).
@@ -1790,6 +1791,40 @@ Same as [`command-hooks > pre-run`](#command-hooks--pre-run-optional).
 - [`continue-on-error`](#-pre-run--continue-on-error-optional)
 
 [⬆ Back to top](#table-of-content)
+
+### workspace-members (Optional)
+
+Type: `Record<string, `[`WorkspaceMemberConfig`](#workspacememberconfig)`>`\
+Default: not set (single-member mode)
+
+Defines workspace members for multi-member mode (monorepo). When this property is present, Zephyr Release operates in **multi-member mode** (monorepo).
+
+Each key is the **relative path** from the workspace root to the workspace member directory. Each value is a [`WorkspaceMemberConfig`](#workspacememberconfig) object.
+
+For the full workspace member configuration reference, see [workspace-member-config-options.md](./workspace-member-config-options.md).
+
+**Example:**
+
+```json
+{
+  "workspace-members": {
+    "packages/core": {
+      "name": "core",
+      "version-files": [{ "path": "package.json", "selector": "$.version" }],
+      "tag": {
+        "name-template": "core-v{{nextVersion}}"
+      }
+    },
+    "packages/cli": {
+      "name": "cli",
+      "version-files": [{ "path": "package.json", "selector": "$.version" }]
+    }
+  }
+}
+```
+
+> [!IMPORTANT]
+> Workspace member names must be unique across all members. `version-files > path` and `changelog > path` inside a workspace member config currently resolve **relative to the workspace member directory**, not the workspace root.
 
 [⬆ Back to top](#table-of-content)
 
@@ -1853,38 +1888,15 @@ A discriminated union based on the `type` field. Specifies the type of pre-relea
 
 [⬆ Back to top](#table-of-content)
 
-### workspace (Optional)
+### WorkspaceMemberConfig
 
-Type: `object` (key-value map)\
-Default: not set (single-repo mode)
+Configuration object for an individual workspace member under [`workspace-members`](#workspace-members-optional).
 
-Defines workspace members for monorepo support. When this property is present, the tool operates in **monorepo mode**.
+- `name` (Required): Unique workspace member name used in tag templates (`{{ name }}`), env/output variables (`ZR_NAME`, `ZR__<name>__*`, `zr--<name>--*`), and `Release-As` footers (`name@version`).
+- `version-files` (Required): Version file(s) for this workspace member (does not inherit from root).
+- `title` (Optional): Display title for the member's heading in the release proposal body (falls back to `name`).
+- Optional per-member overrides (deeply merged with root config via field-level inheritance; arrays replace): `review` (`member-header-template*`, `member-body-template*`, `member-footer-template*`), `auto`, `initial-version`, `commit-types`, `allowed-release-as-commit-types`, `bump-strategy`, `changelog`, `commit`, `tag`, `release`, and per-member `command-hooks`.
 
-Each key is the **relative path** from the repository root to the workspace directory. Each value is a workspace member configuration object.
-
-For the full workspace member configuration reference, see [workspace-config-options.md](./workspace-config-options.md).
-
-**Example:**
-
-```json
-{
-  "workspace": {
-    "packages/core": {
-      "name": "core",
-      "version-files": [{ "path": "package.json", "selector": "$.version" }],
-      "tag": {
-        "name-template": "core-v{{nextVersion}}"
-      }
-    },
-    "packages/cli": {
-      "name": "cli",
-      "version-files": [{ "path": "package.json", "selector": "$.version" }]
-    }
-  }
-}
-```
-
-> [!IMPORTANT]
-> Workspace names must be unique across all members. Version file paths within a workspace config are **relative to the workspace directory**, not the repository root.
+See [workspace-member-config-options.md](./workspace-member-config-options.md) for the complete property-by-property reference.
 
 [⬆ Back to top](#table-of-content)
