@@ -1,9 +1,9 @@
 // EXPECTED: OK (no errors)
-// Valid monorepo config: no root `versionFiles`, valid `workspace` members each with `name` and `versionFiles`.
+// Valid multi-member config: no root `versionFiles`, valid `workspaceMembers` entries each with `name` and `versionFiles`.
 {
   "$schema": "../../../../schemas/v1/config-v1.camel.json",
   "releaseFlow": "review",
-  "workspace": {
+  "workspaceMembers": {
     "packages/core": {
       "name": "core",
       "title": "Core Library",

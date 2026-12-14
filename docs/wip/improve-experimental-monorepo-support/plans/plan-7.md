@@ -14,7 +14,7 @@ Enforce one consistent vocabulary across source code, schemas, generated JSON Sc
 3. **Top-level config key**: renames `workspace` to `workspace-members` (`workspaceMembers` in TypeScript / camelCase, `workspace_members` in snake_case).
 4. **Three-tier config naming**: separates raw unparsed root config (`rawRootConfig`), validated root config (`rootConfig: RootConfigOutput` from `RootConfigSchema` in `src/schemas/configs/root-config.ts`, loaded via `loadRootConfig`), and merged execution config (`resolvedConfig: ResolvedConfig` on `ResolvedWorkspaceMember.resolvedConfig`). Eliminates bare `config` from function signatures and runtime structs, and removes the misleading `"internal"` prefix from public exports (`ZR_RAW_ROOT_CONFIG` / `ZR_ROOT_CONFIG`, `ZR_RAW_SOURCE_MODE` / `ZR_SOURCE_MODE`).
 5. **Member relative paths**: renames `workspaceRelativePath` (and colliding `workspacePath` in `workspace-resolver.ts:74`) to `memberRelativePath`, renames `path` on member structs/exports to `relativePath`, and renames `ZR__<name>__PATH` / `zr--<name>--path` to `ZR__<name>__RELATIVE_PATH` / `zr--<name>--relative-path`.
-6. **Log uniformity**: standardizes all per-member log prefixes (`commit.ts`, `workspace-member-detection.ts`, workflows) to `[${name}] ` (omitted in single-member mode) and subheading banners to `Workspace member: ${name}`.
+6. **Log uniformity**: standardizes all per-member log prefixes (`commit.ts`, `workspace-member-detection.ts`, workflows) to `[${name}]` (omitted in single-member mode) and subheading banners to `Workspace member: ${name}`.
 7. **Doc structural and factual fixes**: renames `docs/workspace-config-options.md` to `docs/workspace-member-config-options.md`, fixes inverted `"workspace root"` wording, puts `workspace-members` under `## Properties` and `WorkspaceMemberConfig` under `## Type Definitions` in `docs/config-options.md`, fixes the required-fields sentence in `docs/workspace-member-config-options.md:9`, and converts camelCase hook names to kebab-case in its hook table.
 
 ---
@@ -98,6 +98,7 @@ Do not touch any of these during edits or grep sweeps:
 
 6. **Core type files (`src/types/**`)**
    - Rename `src/types/workspace-context.ts` -> `src/types/workspace-member.ts` (delete old file):
+
      ```ts
      export interface ResolvedWorkspaceMember {
        /** Relative path from workspace root (e.g. "packages/core", or "." in single-member mode) */
@@ -109,7 +110,9 @@ Do not touch any of these during edits or grep sweeps:
        resolvedConfig: ResolvedConfig;
      }
      ```
+
    - `src/types/operation-context.ts`: import `RootConfigOutput` from `../schemas/configs/root-config.ts` and `ResolvedWorkspaceMember` from `./workspace-member.ts`. Update `OperationRunSettings`:
+
      ```ts
      export interface OperationRunSettings {
        rawInputs: ProviderInputs;
@@ -120,6 +123,7 @@ Do not touch any of these during edits or grep sweeps:
        workspaceMembers: ResolvedWorkspaceMember[];
      }
      ```
+
    - `src/types/operation-variables.ts`:
      - In `OperationVariables`, `BaseOperationVariables`, and `DynamicOperationVariables`: rename `sourceMode` -> `rawSourceMode`, `internalSourceMode` -> `sourceMode`, `config` -> `rawRootConfig`, `internalConfig` -> `rootConfig`.
      - Rename `WorkspaceVariableData` -> `WorkspaceMemberVariableData`; fix L122 JSDoc (`/** Workspace member name */`), rename `path` -> `relativePath` (L128-129 JSDoc: `/** Relative path from workspace root */`).
@@ -228,7 +232,7 @@ Do not touch any of these during edits or grep sweeps:
    - Rename `WorkspaceReleaseData` -> `MemberReleaseData` (`member: AffectedWorkspaceMember`).
    - Rename locals: `workspacesWithCommits` -> `membersWithCommits`, `affectedWorkspaces` -> `affectedMembers`, `workspaceReleaseDataList` -> `memberReleaseDataList`, `ws` -> `member`, `wsConfig` -> `resolvedConfig`, `wsLabel` -> `memberLabel`, `wsPatternContext` & `wsPatternCtx` -> `memberPatternContext`, `wsChangesData` -> `memberChangesData`, `wsData` -> `memberData`.
    - Update property accesses: `runSettings.rootConfig`, `runSettings.isMultiMember`, `runSettings.workspaceMembers`, `member.relativePath`, `member.resolvedConfig`, `memberData.member.resolvedConfig`, summary data `relativePath: affectedMembers[i]!.relativePath` (L350), `exportPostProposalVariables` `{ rootConfig: runSettings.rootConfig }` (L408).
-   - Update subheadings (L144, 452) to `logger.subHeading(\`Workspace member: ${resolvedConfig.name}\`)`, step logs (L109, 121, 130), invariants (L142, 442, 451) to `"Workspace member name is required in multi-member mode"`, and phase/inline comments.
+   - Update subheadings (L144, 452) to `logger.subHeading(\`Workspace member: ${resolvedConfig.name}\`)`, step logs (L109, 121, 130), invariants (L142, 442, 451) to`"Workspace member name is required in multi-member mode"`, and phase/inline comments.
 
 6. **`src/workflows/review.prepare.ts`**
    - Update imports: `fetchWorkspaceMembersRawCommits`, `detectAffectedWorkspaceMembers` (`../tasks/workspace-member-detection.ts`).
@@ -272,7 +276,7 @@ Do not touch any of these during edits or grep sweeps:
    - L145, 152-153, 157-159, 162, 164, 166, 168, 170, 176, 178, 181: replace `per-workspace` / `Per-workspace` -> `per-member` / `Per-member`, `Workspace-level` -> `Member-level`, `workspace('s)` / `workspaces` -> `workspace member('s)` / `workspace members`, `single-repo mode` -> `single-member mode`, `monorepo mode` -> `multi-member mode (monorepo)`.
 
 4. **`docs/config-options.md`**
-   - TOC: add `  - [workspace-members (Optional)](#workspace-members-optional)` after L182 (end of `Properties`), and replace L186 (`workspace (Optional)`) with `  - [WorkspaceMemberConfig](#workspacememberconfig)`.
+   - TOC: add `- [workspace-members (Optional)](#workspace-members-optional)` after L182 (end of `Properties`), and replace L186 (`workspace (Optional)`) with `- [WorkspaceMemberConfig](#workspacememberconfig)`.
    - L240: `multi-member mode (monorepo)`, `per-member`, link `./workspace-member-config-options.md#review-optional`.
    - L256, 268, 287, 306, 325, 556, 673, 711, 730, 875, 895, 954, 979, 1026, 1101, 1219, 1337, 1439, 1478 (19 lines): `SINGLE_REPO_CONFIG_DEFAULTS.*` -> `SINGLE_MEMBER_CONFIG_DEFAULTS.*`.
    - L506: `single-member mode (when \`workspace-members\` is not set)` and `multi-member mode (monorepo)`.
@@ -328,7 +332,7 @@ Do not touch any of these during edits or grep sweeps:
    - Keep L40, 43-44, 51-53, 58-59 (sync quoted identifiers `wsConfig.name` -> `resolvedConfig.name`, `wsPatternContext` -> `memberPatternContext`, `workspace field` -> `workspace-members field`).
 
 2. **`docs/todo/separate-workspace-id-from-name/plans/plan-1.md`**
-   - Add a `> [!NOTE]` reminder noting Plan 7 renamed symbols/files (`ResolvedWorkspaceMember`, `workspace-member-detection.ts`, `workspace-member-resolver.ts`, `workspaceMembers`, `relativePath`, `ZR_WORKSPACE_MEMBERS`, `ZR_AFFECTED_WORKSPACE_MEMBERS`, `docs/workspace-member-config-options.md`) and standardized per-member log prefixes to `[${member.resolvedConfig.name}] ` and subheadings to `Workspace member: ${name}`, so Phase 3 and Phase 5 must update those logs and doc log examples when implementing `id`.
+   - Add a `> [!NOTE]` reminder noting Plan 7 renamed symbols/files (`ResolvedWorkspaceMember`, `workspace-member-detection.ts`, `workspace-member-resolver.ts`, `workspaceMembers`, `relativePath`, `ZR_WORKSPACE_MEMBERS`, `ZR_AFFECTED_WORKSPACE_MEMBERS`, `docs/workspace-member-config-options.md`) and standardized per-member log prefixes to `[${member.resolvedConfig.name}]` and subheadings to `Workspace member: ${name}`, so Phase 3 and Phase 5 must update those logs and doc log examples when implementing `id`.
 
 3. **`docs/wip/improve-experimental-monorepo-support/drafts/draft-8.md`**
    - Sync L1-130 to Draft 7 names (`per-member`, `memberPatternContext`, `resolvedConfig`, `RootConfigOutput`, `findWorkspaceMemberChangelogFromProposal`, `setMemberPatternContext`, `lastMemberPatternContext`, `runSettings.rootConfig.name`, `ZR_IS_MULTI_MEMBER`, `ZR_WORKSPACE_MEMBERS`, `ZR_AFFECTED_WORKSPACE_MEMBERS`, `ZR__<name>__RELATIVE_PATH`, `isMultiMember`, `member.relativePath`, `workspace-member-config-options.md`, `single-member`, `multi-member`, `exportCurrentMemberVariables`).

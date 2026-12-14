@@ -17,16 +17,16 @@ Every test case is broken down into:
   - [2. GitHub Actions Workflow](#2-github-actions-workflow)
   - [3. Throwaway Repository Layout](#3-throwaway-repository-layout)
 - [Test Cases](#test-cases)
-  - [Test Case 1: Baseline Review Flow — Multi-Workspace Propose Phase](#test-case-1-baseline-review-flow--multi-workspace-propose-phase)
+  - [Test Case 1: Baseline Review Flow — Multi-Member Propose Phase](#test-case-1-baseline-review-flow--multi-member-propose-phase)
   - [Test Case 2: Incremental Proposal Update (Adding Commits to an Open PR)](#test-case-2-incremental-proposal-update-adding-commits-to-an-open-pr)
   - [Test Case 3: Review Flow Publish Phase — Marker Extraction & GitHub Releases](#test-case-3-review-flow-publish-phase--marker-extraction--github-releases)
-  - [Test Case 4: Single Workspace Affected & Unaffected Workspace Invariance](#test-case-4-single-workspace-affected--unaffected-workspace-invariance)
+  - [Test Case 4: Single Member Affected & Unaffected Member Invariance](#test-case-4-single-member-affected--unaffected-member-invariance)
   - [Test Case 5: Custom Member Review Templates & `title` Display Heading](#test-case-5-custom-member-review-templates--title-display-heading)
   - [Test Case 6: Manual Version Override via `Release-As` Footers](#test-case-6-manual-version-override-via-release-as-footers)
   - [Test Case 7: Legacy Tag Migration via `tag.matchPatterns`](#test-case-7-legacy-tag-migration-via-tagmatchpatterns)
   - [Test Case 8: Automated Release Flow (`releaseFlow: "auto"`)](#test-case-8-automated-release-flow-releaseflow-auto)
-  - [Test Case 9: Command Hooks & Monorepo Environment Variables](#test-case-9-command-hooks--monorepo-environment-variables)
-  - [Test Case 10: Backward Compatibility — Single-Repo Fallback](#test-case-10-backward-compatibility--single-repo-fallback)
+  - [Test Case 9: Command Hooks & Multi-Member (Monorepo) Environment Variables](#test-case-9-command-hooks--multi-member-monorepo-environment-variables)
+  - [Test Case 10: Backward Compatibility — Single-Member Fallback](#test-case-10-backward-compatibility--single-member-fallback)
 
 ---
 
@@ -143,7 +143,7 @@ Initialize files in throwaway repository:
    ```json
    {
      "release-flow": "review",
-     "workspace": {
+     "workspace-members": {
        "packages/core": {
          "name": "core",
          "title": "Core Library",
@@ -194,15 +194,15 @@ Initialize files in throwaway repository:
 
 ## Test Cases
 
-### Test Case 1: Baseline Review Flow — Multi-Workspace Propose Phase
+### Test Case 1: Baseline Review Flow — Multi-Member Propose Phase
 
-- **Objective**: Verify that when multiple workspaces are affected in `review` release flow:
-  1. The auto-derived tag patterns (`*-v*`) detect the last release boundary per workspace.
+- **Objective**: Verify that when multiple workspace members are affected in `review` release flow:
+  1. The auto-derived tag patterns (`*-v*`) detect the last release boundary per workspace member.
   2. Both `core` and `cli` receive correct SemVer bumps.
   3. `shared-utils` is skipped because it has no changes.
   4. A single grouped release proposal PR is created on working branch `zephyr-release/main`.
   5. PR title uses `{{ releases | format_release_tags }}`.
-  6. PR body uses `{{ releases | format_proposal_body }}` with `## {title}` headings and per-workspace named markers `<!-- PROPOSAL-CHANGELOG-RELEASE-START:{tagName} -->`.
+  6. PR body uses `{{ releases | format_proposal_body }}` with `## {title}` headings and per-member named markers `<!-- PROPOSAL-CHANGELOG-RELEASE-START:{tagName} -->`.
   7. Version files are updated only for affected packages on the working branch.
 - **Plan Reference**:
   - (plans/plan-3.md:L10-L24): Solution architecture & `format_proposal_body`
@@ -292,9 +292,9 @@ git commit -m "fix(cli): fix argument parser edge case"
 
 - **Objective**: Verify that when a PR is already open and new commits arrive on `main`:
   1. Zephyr Release updates the existing proposal PR rather than creating a duplicate.
-  2. A newly affected workspace (`shared-utils`) is dynamically added to the existing release list.
+  2. A newly affected workspace member (`shared-utils`) is dynamically added to the existing release list.
   3. The PR title is updated to reflect all three releases.
-  4. The PR body is reconstructed to include the third workspace section.
+  4. The PR body is reconstructed to include the third workspace member section.
 - **Plan Reference**:
   - (plans/plan-3.md:L75-L80): PR body re-assembly in prepare loop
   - (2026-05_monorepo-support/drafts/impl-2.md:L40-L58): Updating existing proposal on trigger push
@@ -325,7 +325,7 @@ git commit -m "feat(shared-utils): add string formatting helper"
    chore: release core-v1.1.0, cli-v0.5.1, shared-utils-v0.2.0
    ```
 3. **Updated PR Body**:
-   The PR body now contains all three workspaces:
+   The PR body now contains all three workspace members:
    - `## Core Library` (with `core-v1.1.0` named markers)
    - `## Command Line Interface` (with `cli-v0.5.1` named markers)
    - `## Shared Utilities` (with `shared-utils-v0.2.0` named markers)
@@ -344,9 +344,9 @@ git commit -m "feat(shared-utils): add string formatting helper"
 
 - **Objective**: Verify that when the release proposal PR is merged into `main`:
   1. `extractChangelogFromProposal` scans the PR body and correctly maps each `tagName` to its exact changelog block.
-  2. Each affected workspace publishes its own independent GitHub Release.
-  3. The GitHub Release notes for each workspace contain ONLY that workspace's changelog (no headings or content from other packages).
-  4. Git tags are created on GitHub for each workspace: `core-v1.1.0`, `cli-v0.5.1`, `shared-utils-v0.2.0`.
+  2. Each affected workspace member publishes its own independent GitHub Release.
+  3. The GitHub Release notes for each workspace member contain ONLY that workspace member's changelog (no headings or content from other packages).
+  4. Git tags are created on GitHub for each workspace member: `core-v1.1.0`, `cli-v0.5.1`, `shared-utils-v0.2.0`.
   5. The working branch `zephyr-release/main` is deleted or merged cleanly.
 - **Plan Reference**:
   - (plans/plan-3.md:L193-L210): `extractChangelogFromProposal` returning Map keyed by `tagName` and publish per-workspace lookup
@@ -390,16 +390,16 @@ git commit -m "feat(shared-utils): add string formatting helper"
 
 ---
 
-### Test Case 4: Single Workspace Affected & Unaffected Workspace Invariance
+### Test Case 4: Single Member Affected & Unaffected Member Invariance
 
-- **Objective**: Verify that after prior releases exist, a commit touching only one workspace:
-  1. Calculates the previous version using that workspace's latest tag (`core-v1.1.0`).
-  2. Bumps only that workspace (`core` 1.1.0 -> 1.1.1).
+- **Objective**: Verify that after prior releases exist, a commit touching only one workspace member:
+  1. Calculates the previous version using that workspace member's latest tag (`core-v1.1.0`).
+  2. Bumps only that workspace member (`core` 1.1.0 -> 1.1.1).
   3. Completely ignores `cli` and `shared-utils`.
-  4. Generates a proposal PR with only that single workspace section.
+  4. Generates a proposal PR with only that single workspace member section.
 - **Plan Reference**:
   - (2026-05_monorepo-support/implementations/3_post-test.md:L75-L86): Scenario 3 — Only One Workspace Affected
-  - (src/tasks/workspace-detection.ts): Commit path filtering
+  - (src/tasks/workspace-member-detection.ts): Commit path filtering
 
 #### Execution Steps
 
@@ -446,18 +446,18 @@ git commit -m "fix(core): resolve null pointer exception in core"
 
 ### Test Case 5: Custom Member Review Templates & `title` Display Heading
 
-- **Objective**: Verify the Phase 3 per-workspace member review templates:
+- **Objective**: Verify the Phase 3 per-member review templates:
   1. `title` overrides the default `name` as the section heading.
   2. `review.member-header-template`: PR-only content placed *before* the member body markers.
   3. `review.member-body-template`: Custom body placed *inside* the member markers (extracted to GitHub Release).
   4. `review.member-footer-template`: PR-only content placed *after* the member body markers.
-  5. `review.member-header-template-path`: Verifies that file paths are resolved relative to repository root (not workspace root).
+  5. `review.member-header-template-path`: Verifies that file paths are resolved relative to the workspace root (not the workspace member directory).
   6. On publish, confirm that `member-header-template` and `member-footer-template` are **omitted** from the GitHub Release, while `member-body-template` is **included**.
 - **Plan Reference**:
   - (plans/plan-3.md:L35-L42): User Stories 5, 6, 7 (member header, body, footer separation)
   - (plans/plan-3.md:L158-L170): `ReviewConfigWorkspaceMemberSchema` additions
   - (plans/plan-3.md:L215-L226): Member template resolution order
-  - (docs/workspace-config-options.md:L124-L184): `review > member-*` configuration options
+  - (docs/workspace-member-config-options.md:L124-L184): `review > member-*` configuration options
 
 #### Execution Steps
 
@@ -470,7 +470,7 @@ git commit -m "fix(core): resolve null pointer exception in core"
    ```json
    {
      "release-flow": "review",
-     "workspace": {
+     "workspace-members": {
        "packages/core": {
          "name": "core",
          "title": "Core Engine (Supercharged)",
@@ -578,9 +578,9 @@ git commit -m "fix(core): resolve null pointer exception in core"
 ### Test Case 6: Manual Version Override via `Release-As` Footers
 
 - **Objective**: Verify that:
-  1. A commit footer `Release-As: <name>@<version>` overrides the calculated version for a specific workspace.
-  2. Other affected workspaces calculate their bumps normally.
-  3. A global `Release-As: <version>` footer overrides all affected workspaces.
+  1. A commit footer `Release-As: <name>@<version>` overrides the calculated version for a specific workspace member.
+  2. Other affected workspace members calculate their bumps normally.
+  3. A global `Release-As: <version>` footer overrides all affected workspace members.
 - **Plan Reference**:
   - (2026-05_monorepo-support/implementations/3_post-test.md:L133-L146): Scenario 7 — `Release-As` Footer
   - (src/tasks/commit.ts): `extractReleaseAsFromCommit`
@@ -639,7 +639,7 @@ git commit -m "fix(cli): resolve formatting in cli"
   3. New tags are generated using the configured `name-template`.
 - **Plan Reference**:
   - (2026-05_monorepo-support/implementations/1_post-test.md:L40-L62): Test 2 — Custom `matchPatterns` Migration
-  - (docs/config-options.md:L1299-L1309): `tag > match-patterns`
+  - (docs/config-options.md:L1303-L1313): `tag > match-patterns`
 
 #### Execution Steps
 
@@ -653,7 +653,7 @@ git commit -m "fix(cli): resolve formatting in cli"
 2. Update `.zephyr-release.json` to add `matchPatterns` to `packages/shared-utils`:
    ```json
    {
-     "workspace": {
+     "workspace-members": {
        "packages/shared-utils": {
          "name": "shared-utils",
          "title": "Shared Utilities",
@@ -710,7 +710,7 @@ git commit -m "fix(cli): resolve formatting in cli"
    ```json
    {
      "release-flow": "auto",
-     "workspace": {
+     "workspace-members": {
        "packages/core": {
          "name": "core",
          "title": "Core Library",
@@ -765,17 +765,17 @@ git commit -m "fix(cli): resolve formatting in cli"
 
 ---
 
-### Test Case 9: Command Hooks & Monorepo Environment Variables
+### Test Case 9: Command Hooks & Multi-Member (Monorepo) Environment Variables
 
 - **Objective**: Verify that:
-  1. Per-workspace hooks (`preCalculateVersion`, `postCalculateVersion`, `preTag`, `preRelease`, `postRelease`) execute once per affected workspace.
-  2. `ZR_NAME` reflects the active workspace name during per-workspace hooks.
-  3. Per-workspace namespaced environment variables (`ZR__<name>__*`) and outputs (`zr--<name>--*`) are exported.
+  1. Per-member hooks (`preCalculateVersion`, `postCalculateVersion`, `preTag`, `preRelease`, `postRelease`) execute once per affected workspace member.
+  2. `ZR_NAME` reflects the active workspace member name during per-member hooks.
+  3. Per-member namespaced environment variables (`ZR__<name>__*`) and outputs (`zr--<name>--*`) are exported.
   4. Global hooks (`preRun`, `preCommit`, `postCommit`, `postProposal`, `postRun`) execute strictly at the root level.
-  5. Names are minimally sanitized (e.g. `@throwaway/core` -> `ZR____throwaway_core__NEXT_VERSION` and `zr--@throwaway_core--next-version`).
+  5. Names are minimally sanitized (e.g. `@throwaway/core` -> `ZR___throwaway_core__NEXT_VERSION` and `zr--_throwaway_core--next-version`).
 - **Plan Reference**:
-  - (docs/workspace-config-options.md:L288-L311): Command hook execution matrix
-  - (docs/export-variables.md:L370-L404): Per-workspace namespaced variables & sanitization rules
+  - (docs/workspace-member-config-options.md:L288-L310): Command hook execution matrix
+  - (docs/export-variables.md:L369-L403): Per-member namespaced variables & sanitization rules
   - (2026-05_monorepo-support/implementations/3_monorepo-implementation-mid-problem.md:L230-L305): Minimal sanitization design
 
 #### Execution Steps
@@ -787,16 +787,16 @@ git commit -m "fix(cli): resolve formatting in cli"
      "release-flow": "review",
      "command-hooks": {
        "pre-run": [
-         "echo \"HOOK_LOG: GLOBAL PRE-RUN isMonorepo=$ZR_IS_MONOREPO\""
+         "echo \"HOOK_LOG: GLOBAL PRE-RUN isMultiMember=$ZR_IS_MULTI_MEMBER\""
        ],
        "post-calculate-version": [
-         "echo \"HOOK_LOG: ROOT postCalculateVersion affected=$ZR_AFFECTED_WORKSPACES\""
+         "echo \"HOOK_LOG: ROOT postCalculateVersion affected=$ZR_AFFECTED_WORKSPACE_MEMBERS\""
        ],
        "post-run": [
-         "echo \"HOOK_LOG: GLOBAL POST-RUN outcome=$ZR_OUTCOME workspaces=$ZR_WORKSPACES\""
+         "echo \"HOOK_LOG: GLOBAL POST-RUN outcome=$ZR_OUTCOME members=$ZR_WORKSPACE_MEMBERS\""
        ]
      },
-     "workspace": {
+     "workspace-members": {
        "packages/core": {
          "name": "core",
          "title": "Core Library",
@@ -844,29 +844,29 @@ git commit -m "fix(cli): resolve formatting in cli"
 #### Expected Results & UI Verifications
 
 1. **Actions Log Output**:
-   - `HOOK_LOG: GLOBAL PRE-RUN isMonorepo=true`
+   - `HOOK_LOG: GLOBAL PRE-RUN isMultiMember=true`
    - `HOOK_LOG: CORE HOOK name=core next=2.1.0 namespaced=2.1.0`
    - `HOOK_LOG: UTILS HOOK name=shared-utils next=0.3.0 namespaced=0.3.0`
    - `HOOK_LOG: ROOT postCalculateVersion affected=["core","shared-utils"]`
    - `HOOK_LOG: GLOBAL POST-RUN outcome=success`
 2. **Variable Assertions**:
    - `ZR_NAME` is set to `"core"` during core's hook execution, and `"shared-utils"` during shared-utils' hook execution.
-   - `ZR_AFFECTED_WORKSPACES` contains the JSON string array `["core","shared-utils"]`.
-   - `ZR_IS_MONOREPO` is `"true"`.
+   - `ZR_AFFECTED_WORKSPACE_MEMBERS` contains the JSON string array `["core","shared-utils"]`.
+   - `ZR_IS_MULTI_MEMBER` is `"true"`.
 3. **Pass/Fail Checklist**:
    - [ ] Global `pre-run` and `post-run` fire once
-   - [ ] Per-workspace `post-calculate-version` fires for each affected member with `ZR_NAME`
+   - [ ] Per-member `post-calculate-version` fires for each affected member with `ZR_NAME`
    - [ ] Namespaced `ZR__<name>__*` variables match calculated next versions
 
 ---
 
-### Test Case 10: Backward Compatibility — Single-Repo Fallback
+### Test Case 10: Backward Compatibility — Single-Member Fallback
 
-- **Objective**: Verify that removing the `workspace` property from the configuration restores standard single-repo behavior:
-  1. `isMonorepo` is `false`.
+- **Objective**: Verify that removing the `workspace-members` property from the configuration restores standard single-member behavior:
+  1. `isMultiMember` is `false`.
   2. Single default tag `v<version>` is used.
   3. Single proposal PR is created without `## {title}` headings.
-  4. Standard single-repo outputs (`zr-next-version`) and env vars (`ZR_NEXT_VERSION`) are exported without workspace namespacing.
+  4. Standard single-member outputs (`zr-next-version`) and env vars (`ZR_NEXT_VERSION`) are exported without workspace member namespacing.
 - **Plan Reference**:
   - (plans/plan-3.md:L33-L34): User Story 4 — Single-repo backward compatibility
   - (plans/plan-3.md:L212-L214): `format_proposal_body` single-repo behavior
@@ -881,7 +881,7 @@ git commit -m "fix(cli): resolve formatting in cli"
      "version": "1.0.0"
    }
    ```
-2. Replace `.zephyr-release.json` with a single-repo configuration (no `workspace` key):
+2. Replace `.zephyr-release.json` with a single-member configuration (no `workspace-members` key):
    ```json
    {
      "release-flow": "review",
@@ -890,39 +890,39 @@ git commit -m "fix(cli): resolve formatting in cli"
    ```
 3. Commit and tag baseline:
    ```bash
-   git checkout -b test/single-repo-mode
+   git checkout -b test/single-member-mode
    git add version.json .zephyr-release.json
-   git commit -m "chore: switch to single repo mode configuration"
+   git commit -m "chore: switch to single-member mode configuration"
    git tag v1.0.0
 
-   echo 'export const SINGLE_REPO = true;' >> README.md
+   echo 'export const SINGLE_MEMBER = true;' >> README.md
    git add README.md
-   git commit -m "feat: first single-repo feature"
+   git commit -m "feat: first single-member feature"
    ```
 
 **[User-job]**:
 1. Push branch to GitHub:
    ```bash
-   git push origin test/single-repo-mode --tags
+   git push origin test/single-member-mode --tags
    ```
-2. Check the opened Proposal PR for branch `test/single-repo-mode`.
+2. Check the opened Proposal PR for branch `test/single-member-mode`.
 
 #### Expected Results & UI Verifications
 
 1. **Pull Request Metadata**:
-   - **Branch**: `zephyr-release/test/single-repo-mode` into `test/single-repo-mode`.
+   - **Branch**: `zephyr-release/test/single-member-mode` into `test/single-member-mode`.
    - **Title**: `chore: release v1.1.0` (single tag, no comma).
 2. **Pull Request Body**:
    - `format_proposal_body` outputs `memberBlock` directly **without any `## {title}` headings**.
    - Contains global markers wrapping the single changelog block.
 3. **Environment & Outputs**:
-   - `ZR_IS_MONOREPO`: `"false"`
+   - `ZR_IS_MULTI_MEMBER`: `"false"`
    - `ZR_NEXT_VERSION`: `"1.1.0"`
    - Output `zr-next-version`: `"1.1.0"`
    - No `ZR__*__*` namespaced variables.
 4. **Pass/Fail Checklist**:
-   - [ ] No `## {title}` heading in single-repo proposal body
+   - [ ] No `## {title}` heading in single-member proposal body
    - [ ] Tag proposed is `v1.1.0`
-   - [ ] `ZR_IS_MONOREPO` is `false`
-   - [ ] Standard single-repo outputs are present
+   - [ ] `ZR_IS_MULTI_MEMBER` is `false`
+   - [ ] Standard single-member outputs are present
 

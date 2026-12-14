@@ -1,9 +1,9 @@
-// EXPECTED: ERROR (squiggle on `workspace["packages/core"]`, missing `versionFiles`)
-// Invalid monorepo config: workspace member `packages/core` is missing required `versionFiles`.
+// EXPECTED: ERROR (squiggle on `workspaceMembers["packages/core"]`, missing `versionFiles`)
+// Invalid multi-member config: workspace member `packages/core` is missing required `versionFiles`.
 // Should flag only the member (no false error on root `versionFiles`).
 {
   "$schema": "../../../../schemas/v1/config-v1.camel.json",
-  "workspace": {
+  "workspaceMembers": {
     "packages/core": {
       "name": "core"
     }

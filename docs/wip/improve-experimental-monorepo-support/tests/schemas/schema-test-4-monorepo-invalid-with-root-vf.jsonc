@@ -1,5 +1,5 @@
 // EXPECTED: ERROR (squiggle directly on root `versionFiles`)
-// Invalid monorepo config: root `versionFiles` is forbidden when `workspace` is configured
+// Invalid multi-member config: root `versionFiles` is forbidden when `workspaceMembers` is configured
 // (`else: { properties: { versionFiles: false } }`).
 {
   "$schema": "../../../../schemas/v1/config-v1.camel.json",
@@ -8,7 +8,7 @@
     "path": "package.json",
     "selector": "$.version"
   },
-  "workspace": {
+  "workspaceMembers": {
     "packages/core": {
       "name": "core",
       "versionFiles": {
