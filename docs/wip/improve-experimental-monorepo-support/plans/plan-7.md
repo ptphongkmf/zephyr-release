@@ -1,7 +1,7 @@
 # Plan 7: Breaking terminology and naming refactor
 
 > **Tracks**: `drafts/draft-7.md`
-> **Status**: ready (all open questions resolved)
+> **Status**: completed
 
 ---
 
