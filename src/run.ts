@@ -6,7 +6,9 @@ import { runCommands } from "./tasks/command.ts";
 import {
   exportBaseOperationVariables,
   exportFinalOperationVariables,
+  restoreGlobalMemberVariables,
 } from "./tasks/export-variables.ts";
+import type { StringPatternContext } from "./types/string-patterns.ts";
 import { initOperationRuntime } from "./tasks/operation.ts";
 import { executeReviewReleaseFlow } from "./workflows/review.ts";
 import type { OperationRunSettings } from "./types/operation-context.ts";
@@ -52,6 +54,7 @@ export async function run(provider: PlatformProvider) {
   };
 
   let bootstrapData: BootstrapResult | undefined;
+  let finalPatternContext: StringPatternContext | undefined;
 
   try {
     logger.title("Start Bootstrap Operation");
@@ -61,6 +64,7 @@ export async function run(provider: PlatformProvider) {
       runSettings.inputs,
       runSettings.isMultiMember,
     );
+    finalPatternContext = bootstrapData.patternContext;
 
     logger.debugStepStart("Starting: Export base operation variables");
     await exportBaseOperationVariables(provider, {
@@ -72,6 +76,7 @@ export async function run(provider: PlatformProvider) {
       inputs: runSettings.inputs,
       rawRootConfig: runSettings.rawRootConfig,
       rootConfig: runSettings.rootConfig,
+      isMultiMember: runSettings.isMultiMember,
       patternContext: bootstrapData.patternContext,
     });
     logger.debugStepFinish("Finished: Export base operation variables");
@@ -86,43 +91,50 @@ export async function run(provider: PlatformProvider) {
       );
       runSettings = hookResult.runSettings;
       bootstrapData.patternContext = hookResult.patternContext;
+      finalPatternContext = hookResult.patternContext;
     }
 
     // Main operation workflow //
     switch (runSettings.rootConfig.releaseFlow) {
       case "review":
-        runSettings = await executeReviewReleaseFlow(
-          provider,
-          runSettings,
-          bootstrapData,
-        );
+        ({ runSettings, patternContext: finalPatternContext } =
+          await executeReviewReleaseFlow(
+            provider,
+            runSettings,
+            bootstrapData,
+          ));
         break;
       case "auto":
-        runSettings = await executeAutoReleaseFlow(
-          provider,
-          runSettings,
-          bootstrapData,
-        );
+        ({ runSettings, patternContext: finalPatternContext } =
+          await executeAutoReleaseFlow(
+            provider,
+            runSettings,
+            bootstrapData,
+          ));
         break;
     }
 
     await exportFinalOperationVariables(
       provider,
       "success",
-      bootstrapData!.patternContext,
+      finalPatternContext ?? bootstrapData.patternContext,
     );
   } catch (error) {
+    if (runSettings.isMultiMember) {
+      restoreGlobalMemberVariables(provider, runSettings.rootConfig);
+    }
+
     if (error instanceof SafeExit) {
       await exportFinalOperationVariables(
         provider,
         "skipped",
-        bootstrapData?.patternContext ?? {},
+        finalPatternContext ?? bootstrapData?.patternContext ?? {},
       );
     } else {
       await exportFinalOperationVariables(
         provider,
         "failure",
-        bootstrapData?.patternContext ?? {},
+        finalPatternContext ?? bootstrapData?.patternContext ?? {},
       );
     }
 

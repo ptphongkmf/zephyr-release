@@ -15,15 +15,18 @@ import type {
   FixedBaseStringPattern,
   FixedCurrentVersionStringPattern,
   FixedDatetimeStringPattern,
+  FixedMemberStringPattern,
   FixedNextVersionStringPattern,
   FixedTagStringPattern,
+  StringPatternContext,
 } from "../../types/string-patterns.ts";
+import type { ResolvedWorkspaceMember } from "../../types/workspace-member.ts";
 import { resolveStringTemplate } from "./resolve-template.ts";
 import { jsonValueNormalizer } from "../../utils/transformers/json.ts";
 
 // --- Type ---
 
-export type StringPatternContext = Record<string, unknown>;
+export type { StringPatternContext };
 
 // --- Pure builder functions ---
 
@@ -47,11 +50,10 @@ export function addCustomPatternContext(
   return { ...customPatterns, ...patternContext };
 }
 
-export type AddBaseContextConfigParams =
-  & Pick<RootConfigOutput, "name" | "timeZone">
-  & {
-    review: Pick<RootConfigOutput["review"], "workingBranchNameTemplate">;
-  };
+export type AddBaseContextConfigParams = Pick<
+  RootConfigOutput,
+  "name" | "timeZone"
+>;
 
 /**
  * Add base project/repo patterns to context.
@@ -65,6 +67,7 @@ export function addBasePatternContext(
 ): StringPatternContext {
   const base = {
     name: rootConfig.name,
+    title: rootConfig.name,
     host: provider.getHost(),
     namespace: provider.getNamespace(),
     repository: provider.getRepositoryName(),
@@ -86,6 +89,42 @@ export function addBasePatternContext(
   );
 
   return { ...patternContext, ...base };
+}
+
+export function setMemberPatternContext(
+  patternContext: StringPatternContext,
+  member: Pick<ResolvedWorkspaceMember, "relativePath" | "resolvedConfig">,
+): StringPatternContext {
+  const memberContext = {
+    name: member.resolvedConfig.name,
+    title: member.resolvedConfig.title,
+    memberRelativePath: member.relativePath,
+  } satisfies Record<FixedMemberStringPattern, string | undefined>;
+
+  taskLogger.debug(
+    "Fixed member string pattern context: " +
+      JSON.stringify(memberContext, null, 2),
+  );
+
+  return { ...patternContext, ...memberContext };
+}
+
+export function restoreGlobalPatternContext(
+  patternContext: StringPatternContext,
+  rootConfig: Pick<RootConfigOutput, "name">,
+): StringPatternContext {
+  const globalContext = {
+    name: rootConfig.name,
+    title: rootConfig.name,
+    memberRelativePath: undefined,
+  } satisfies Record<FixedMemberStringPattern, string | undefined>;
+
+  taskLogger.debug(
+    "Restored global string pattern context: " +
+      JSON.stringify(globalContext, null, 2),
+  );
+
+  return { ...patternContext, ...globalContext };
 }
 
 export function addWorkingBranchPatternContext(

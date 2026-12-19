@@ -24,6 +24,8 @@ export type OperationVariables =
     operation: OperationKind;
     /** Stringified OperationJobs[] */
     jobs: string;
+    /** "true" in multi-member mode (monorepo), "false" otherwise */
+    isMultiMember: string;
 
     startTime: string;
 
@@ -43,6 +45,7 @@ export type OperationVariables =
     outcome: OperationOutcome;
 
     // Dynamic operation variables
+    name: string;
     rawRootConfig: string;
     rootConfig: string;
 
@@ -63,16 +66,20 @@ export type BaseOperationVariables = Pick<
   | "releaseFlow"
   | "operation"
   | "jobs"
+  | "isMultiMember"
   | "startTime"
 >;
 
 export type DynamicOperationVariables = Pick<
   OperationVariables,
+  | "name"
   | "rawRootConfig"
   | "rootConfig"
   | "patternContext"
   | "proposalId"
 >;
+
+export type CurrentMemberVariables = Pick<OperationVariables, "name">;
 
 export type PreCalculateVersionVariables = Pick<
   OperationVariables,
@@ -135,10 +142,6 @@ export interface WorkspaceMemberVariableData {
  * of all workspace members and their resolved versions.
  */
 export interface WorkspaceSummaryVariables {
-  /** "true" in multi-member mode (monorepo), "false" otherwise */
-  isMultiMember: string;
-  /** Current workspace member name (set during per-member phases) */
-  name: string;
   /** JSON array of all workspace member variable data */
   workspaceMembers: string;
   /** JSON array of affected workspace member names */

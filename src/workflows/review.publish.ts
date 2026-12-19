@@ -1,8 +1,11 @@
 import { generatePublishChangelogReleaseContent } from "../tasks/changelog.ts";
 import {
+  exportCurrentMemberVariables,
   exportPostReleaseVariables,
   exportPreReleaseVariables,
   exportPreTagVariables,
+  exportWorkspaceSummaryVariables,
+  restoreGlobalMemberVariables,
 } from "../tasks/export-variables.ts";
 import { updateProposalLabelsOnMerge } from "../tasks/label.ts";
 import { logger } from "../tasks/logger.ts";
@@ -17,6 +20,8 @@ import {
   addReleasesPatternContext,
   addTagPatternContext,
   type ReleaseContextEntry,
+  restoreGlobalPatternContext,
+  setMemberPatternContext,
   type StringPatternContext,
 } from "../tasks/string-templates-and-patterns/pattern-context.ts";
 import { createTag } from "../tasks/tag.ts";
@@ -25,8 +30,11 @@ import {
   getVersionSemVerFromVersionFile,
 } from "../tasks/version-files/version-file.ts";
 import { format } from "@std/semver";
-import type { ResolvedConfig } from "../schemas/configs/resolved-config.ts";
-import type { OperationRunSettings } from "../types/operation-context.ts";
+import type {
+  OperationRunSettings,
+  WorkflowResult,
+} from "../types/operation-context.ts";
+import type { ResolvedWorkspaceMember } from "../types/workspace-member.ts";
 import type { PlatformProvider } from "../types/providers/platform-provider.ts";
 import type { ProviderProposal } from "../types/providers/proposal.ts";
 import type { ProviderRelease } from "../types/providers/release.ts";
@@ -37,13 +45,12 @@ export async function executeReviewPublishPhase(
   provider: PlatformProvider,
   currentRunSettings: OperationRunSettings,
   associatedProposalForCommit: ProviderProposal,
-  initialPatternContext: StringPatternContext,
-): Promise<OperationRunSettings> {
+  basePatternContext: StringPatternContext,
+): Promise<WorkflowResult> {
   /**
    * Publish phase run settings.
    */
   let runSettings: OperationRunSettings = currentRunSettings;
-  let patternContext = initialPatternContext;
 
   // ═══════════════════════════════════════════════════════════════════
   // Phase 1: Per-member version extraction and pattern context
@@ -60,8 +67,7 @@ export async function executeReviewPublishPhase(
   const workspaceMembers = runSettings.workspaceMembers;
 
   interface MemberPublishData {
-    resolvedConfig: ResolvedConfig;
-    relativePath: string;
+    member: ResolvedWorkspaceMember;
     patternContext: StringPatternContext;
     nextVersionStr: string;
   }
@@ -70,6 +76,10 @@ export async function executeReviewPublishPhase(
 
   for (const member of workspaceMembers) {
     const resolvedConfig = member.resolvedConfig;
+    let memberPatternContext = setMemberPatternContext(
+      basePatternContext,
+      member,
+    );
     let memberLabel = "";
 
     if (runSettings.isMultiMember) {
@@ -79,7 +89,6 @@ export async function executeReviewPublishPhase(
       );
       memberLabel = `[${resolvedConfig.name}] `;
       logger.subHeading(`Workspace member: ${resolvedConfig.name}`);
-      provider.setEnv("ZR_NAME", resolvedConfig.name);
     }
 
     // Get version from version file
@@ -110,7 +119,6 @@ export async function executeReviewPublishPhase(
     logger.debugStepStart(
       `${memberLabel}Starting: Create fixed next version and tag string pattern context`,
     );
-    let memberPatternContext = patternContext;
     memberPatternContext = addNextVersionPatternContext(
       memberPatternContext,
       nextVersion,
@@ -163,13 +171,34 @@ export async function executeReviewPublishPhase(
     );
 
     memberPublishDataList.push({
-      resolvedConfig,
-      relativePath: member.relativePath,
+      member,
       patternContext: memberPatternContext,
       nextVersionStr: format(nextVersion),
     });
+  }
 
-    patternContext = memberPatternContext;
+  // Export workspace summary variables (after all member versions are extracted)
+  exportWorkspaceSummaryVariables(
+    provider,
+    runSettings.isMultiMember,
+    releaseEntries.map((entry, i) => ({
+      name: entry.name,
+      nextVersion: entry.nextVersion,
+      tagName: entry.tagName,
+      relativePath: workspaceMembers[i]!.relativePath,
+    })),
+    workspaceMembers.map((member) => member.resolvedConfig.name ?? "root"),
+  );
+
+  let globalPatternContext = addReleasesPatternContext(
+    memberPublishDataList.at(-1)?.patternContext ?? basePatternContext,
+    releaseEntries,
+  );
+  if (runSettings.isMultiMember) {
+    globalPatternContext = restoreGlobalPatternContext(
+      globalPatternContext,
+      runSettings.rootConfig,
+    );
   }
 
   // ═══════════════════════════════════════════════════════════════════
@@ -181,8 +210,10 @@ export async function executeReviewPublishPhase(
       "Review release flow (publish): Creating tag and release...",
     );
 
+    let lastPublishMemberPatternContext: StringPatternContext | undefined;
+
     for (const memberData of memberPublishDataList) {
-      const { resolvedConfig } = memberData;
+      const { resolvedConfig, relativePath } = memberData.member;
       let memberLabel = "";
 
       if (runSettings.isMultiMember) {
@@ -191,23 +222,15 @@ export async function executeReviewPublishPhase(
           "Workspace member name is required in multi-member mode",
         );
         memberLabel = `[${resolvedConfig.name}] `;
+        logger.subHeading(`Workspace member: ${resolvedConfig.name}`);
+        exportCurrentMemberVariables(provider, memberData.member);
       }
-      let memberPatternContext = memberData.patternContext;
 
       // Apply releases context
-      memberPatternContext = addReleasesPatternContext(
-        memberPatternContext,
+      let memberPatternContext = addReleasesPatternContext(
+        memberData.patternContext,
         releaseEntries,
       );
-
-      if (runSettings.isMultiMember) {
-        invariant(
-          resolvedConfig.name,
-          "Workspace member name is required in multi-member mode",
-        );
-        logger.subHeading(`Workspace member: ${resolvedConfig.name}`);
-        provider.setEnv("ZR_NAME", resolvedConfig.name);
-      }
 
       // preTag hook
       logger.debugStepStart(
@@ -220,7 +243,7 @@ export async function executeReviewPublishPhase(
         provider,
         runSettings.inputs.workspacePath,
         runSettings.inputs.triggerCommitHash,
-        memberData.relativePath,
+        relativePath,
       );
       await exportPreTagVariables(
         provider,
@@ -343,7 +366,20 @@ export async function executeReviewPublishPhase(
           { nextVersion: nextVersion! },
         ));
 
-      patternContext = memberPatternContext;
+      lastPublishMemberPatternContext = memberPatternContext;
+    }
+
+    if (runSettings.isMultiMember) {
+      restoreGlobalMemberVariables(provider, runSettings.rootConfig);
+    }
+
+    if (lastPublishMemberPatternContext) {
+      globalPatternContext = runSettings.isMultiMember
+        ? restoreGlobalPatternContext(
+          lastPublishMemberPatternContext,
+          runSettings.rootConfig,
+        )
+        : lastPublishMemberPatternContext;
     }
   } else {
     logger.heading(
@@ -351,5 +387,5 @@ export async function executeReviewPublishPhase(
     );
   }
 
-  return runSettings;
+  return { runSettings, patternContext: globalPatternContext };
 }

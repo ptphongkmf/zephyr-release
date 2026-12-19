@@ -1,6 +1,7 @@
 import type { OperationTriggerContext } from "../types/operation-context.ts";
 import type {
   BaseOperationVariables,
+  CurrentMemberVariables,
   DynamicOperationVariables,
   FinalOperationVariables,
   PostCalculateVersionVariables,
@@ -14,6 +15,7 @@ import type {
   WorkspaceMemberVariableData,
   WorkspaceSummaryVariables,
 } from "../types/operation-variables.ts";
+import type { ResolvedWorkspaceMember } from "../types/workspace-member.ts";
 import type { PlatformProvider } from "../types/providers/platform-provider.ts";
 import type { ProviderProposal } from "../types/providers/proposal.ts";
 import {
@@ -37,7 +39,10 @@ import {
 import type { ProviderInputs } from "../types/providers/inputs.ts";
 import type { RootConfigOutput } from "../schemas/configs/root-config.ts";
 import type { InputsOutput } from "../schemas/inputs/inputs.ts";
-import { stringifyPatternContext, type StringPatternContext } from "./string-templates-and-patterns/pattern-context.ts";
+import {
+  stringifyPatternContext,
+  type StringPatternContext,
+} from "./string-templates-and-patterns/pattern-context.ts";
 
 export async function exportBaseOperationVariables(
   provider: PlatformProvider,
@@ -50,6 +55,7 @@ export async function exportBaseOperationVariables(
     inputs: InputsOutput;
     rawRootConfig: object;
     rootConfig: RootConfigOutput;
+    isMultiMember: boolean;
     patternContext: StringPatternContext;
   },
 ) {
@@ -62,6 +68,7 @@ export async function exportBaseOperationVariables(
     inputs,
     rawRootConfig,
     rootConfig,
+    isMultiMember,
   } = options;
 
   let operationKind: OperationKind | undefined;
@@ -130,9 +137,11 @@ export async function exportBaseOperationVariables(
     releaseFlow: rootConfig.releaseFlow,
     operation: operationKind,
     jobs: JSON.stringify(operationJobs),
+    isMultiMember: isMultiMember ? "true" : "false",
 
     startTime: startTime.toISOString(),
 
+    name: rootConfig.name ?? "",
     rawRootConfig: JSON.stringify(rawRootConfig, jsonValueNormalizer),
     rootConfig: JSON.stringify(rootConfig, jsonValueNormalizer),
 
@@ -293,7 +302,9 @@ export async function exportPostProposalVariables(
     proposalId: proposalId,
     jobs: JSON.stringify(operationJobs),
 
-    patternContext: patternContext ? await stringifyPatternContext(patternContext) : "",
+    patternContext: patternContext
+      ? await stringifyPatternContext(patternContext)
+      : "",
   } satisfies
     & PostProposalVariables
     & Pick<DynamicOperationVariables, "proposalId" | "patternContext">;
@@ -422,9 +433,52 @@ export async function exportFinalOperationVariables(
 }
 
 /**
+ * Export active workspace member variables (env-only) for per-member command hooks.
+ */
+export function exportCurrentMemberVariables(
+  provider: PlatformProvider,
+  member: Pick<ResolvedWorkspaceMember, "resolvedConfig">,
+) {
+  const exportObject = {
+    name: member.resolvedConfig.name ?? "",
+  } satisfies CurrentMemberVariables;
+
+  taskLogger.debug(
+    "Current workspace member env variables to export (internal key name): " +
+      JSON.stringify(exportObject),
+  );
+
+  Object.entries(exportObject).forEach(([k, v]) => {
+    provider.setEnv(toEnvKey(k), v);
+  });
+}
+
+/**
+ * Restore global member-scoped env variables (env-only) after per-member loops
+ * or before global command hooks (e.g., `preCommit`, `postRun`).
+ */
+export function restoreGlobalMemberVariables(
+  provider: PlatformProvider,
+  rootConfig: Pick<RootConfigOutput, "name">,
+) {
+  const exportObject = {
+    name: rootConfig.name ?? "",
+  } satisfies CurrentMemberVariables;
+
+  taskLogger.debug(
+    "Restored global env variables (internal key name): " +
+      JSON.stringify(exportObject),
+  );
+
+  Object.entries(exportObject).forEach(([k, v]) => {
+    provider.setEnv(toEnvKey(k), v);
+  });
+}
+
+/**
  * Export workspace-member-namespaced variables and a global workspace summary.
  * Summary variables (exported in both single-member and multi-member modes):
- * - `ZR_IS_MULTI_MEMBER`, `ZR_NAME`, `ZR_WORKSPACE_MEMBERS` (JSON), `ZR_AFFECTED_WORKSPACE_MEMBERS` (JSON)
+ * - `ZR_WORKSPACE_MEMBERS` (JSON), `ZR_AFFECTED_WORKSPACE_MEMBERS` (JSON)
  *
  * Per-member namespaced variables (multi-member mode only):
  * - `ZR__<name>__NEXT_VERSION`, `ZR__<name>__TAG_NAME`, `ZR__<name>__RELATIVE_PATH`
@@ -432,13 +486,10 @@ export async function exportFinalOperationVariables(
 export function exportWorkspaceSummaryVariables(
   provider: PlatformProvider,
   isMultiMember: boolean,
-  currentMemberName: string | undefined,
   allMemberData: WorkspaceMemberVariableData[],
   affectedMemberNames: string[],
 ) {
   const exportObject = {
-    isMultiMember: isMultiMember ? "true" : "false",
-    name: currentMemberName ?? "",
     workspaceMembers: JSON.stringify(allMemberData),
     affectedWorkspaceMembers: JSON.stringify(affectedMemberNames),
   } satisfies WorkspaceSummaryVariables;
@@ -475,7 +526,7 @@ export function exportWorkspaceSummaryVariables(
     dLogger.info(JSON.stringify(exportObject, null, 2));
     for (const member of allMemberData) {
       dLogger.info(
-        `  ${member.name}: nextVersion=${member.nextVersion}, tagName=${member.tagName}, relativePath=${member.relativePath}`,
+        `${member.name}: nextVersion=${member.nextVersion}, tagName=${member.tagName}, relativePath=${member.relativePath}`,
       );
     }
     dLogger.endGroup();

@@ -311,3 +311,27 @@ Potential issues spotted during code inspection, kept here as reference notes. R
   - Resolve `release.assets` through `resolveSafeFilePath(workspacePath, assetPath)` so asset paths anchor to `workspacePath` reliably rather than `process.cwd()`.
   - Because `version-files[].path` and `changelog.path` become workspace-root relative (e.g., `"packages/core/package.json"`), `sourceMode.overrides[vf.path]` and `sourceMode.overrides[path]` automatically match exact workspace-root paths per member.
   - Update schemas, JSON schemas, `docs/config-options.md`, `docs/workspace-member-config-options.md`, and `docs/input-options.md` to state one uniform rule: all config paths are relative to the workspace root.
+
+---
+
+## 17. Runtime stdout config override breaks multi-member mode (crashes on omitted root `tag.nameTemplate`, passes `[0]` in global hooks, wipes member context, leaves `workspaceMembers` stale)
+
+- **Where:**
+  - `src/workflows/auto.ts:401-404, 455-458` (global `preCommit` / `postCommit` pass `memberReleaseDataList[0]?.nextVersion` and `currentVersion` into `executeHookWithOverride`)
+  - `src/workflows/review.prepare.ts:55-58, 123-126, 338-341, 380-381, 399-402, 437-440, 508-511` (`MemberVersionData`, `memberVersionDataMap`, and `firstMemberVersionData` exist solely to pass member `[0]`'s versions into global `preCommit` / `postCommit` / `postProposal`)
+  - `src/workflows/hook-runner.ts:25-28, 142-155` (`HookRunnerOptions` takes `{ nextVersion, currentVersion }`, updates `rootConfig` without re-resolving `runSettings.workspaceMembers`, and has no distinction between global and per-member hooks)
+  - `src/tasks/runtime-override.ts:76-129` (`synchronizeRuntimeStateAfterOverride` wipes `patternContext` with `createEmptyPatternContext()` and calls `addTagPatternContext(..., rootConfig.tag.nameTemplate as string)`)
+  - Related earlier note: `docs/todo/fix-runtime-config-override-sync/draft-1.md` (covers the same subsystem and should be folded into this work when implemented)
+
+- **Problem (genuine monorepo bug, including hard crash):**
+  1. **Hard runtime crash on omitted root `tag.nameTemplate`:** In standard multi-member configs (and single-member configs that omit `tag.name-template`), `rootConfig.tag.nameTemplate` is `undefined` because mode defaults are applied only during `resolveWorkspaceMembers`. Whenever any hook with a truthy `nextVersion` emits a stdout config override, `runtime-override.ts:118` passes `undefined` into `resolveStringTemplate`, crashing LiquidJS.
+  2. **Arbitrary member `[0]` bleed into global hooks:** Global hooks (`preCommit`, `postCommit`, `postProposal`) pass member `[0]`'s `nextVersion` and `currentVersion` into `executeHookWithOverride`. In multi-member mode, no single member owns a global hook, so an override in `preCommit` / `postCommit` / `postProposal` either crashes (via #1) or injects member `[0]`'s version into the global context.
+  3. **Stale member configs after override:** `hook-runner.ts` updates `runSettings.rootConfig` but never re-runs `resolveWorkspaceMembers`, and workflow loops hold a stale local `resolvedConfig`, so member-level overrides (e.g. `bumpStrategy`, `changelog`, `tag`, `release`) are silently ignored.
+  4. **Destructive context wipe:** Rebuilding `patternContext` from `createEmptyPatternContext()` using `rootConfig` destroys per-member `name`, `title`, `memberRelativePath`, and `changelogRelease*`, and re-resolves `workingBranchName` (which is immutable).
+
+- **High-level direction (proper architectural fix, not a `!isMultiMember` band-aid):**
+  - **Model hook scope explicitly** in the override pipeline (global hook vs member hook identified by `memberRelativePath`, or two dedicated runners such as `executeGlobalHookWithOverride` and `executeMemberHookWithOverride`) and consolidate `hook-runner.ts` + `runtime-override.ts` into one cohesive override pipeline.
+  - **Re-resolve `runSettings.workspaceMembers` on every override** via `resolveWorkspaceMembers(newRootConfig)` and return the updated member's `resolvedConfig` for member hooks so loops never read stale configs.
+  - **Stop wiping `patternContext` from empty:** preserve non-config / already-computed keys (`workingBranchName`, `currentVersion*`, `nextVersion*`, `changelogRelease*`, `releases`, `memberRelativePath`) and only recompute config-derived keys (`customStringPatterns`, `timeZone`/datetime, `name`/`title`, and `tagName` when applicable using the re-resolved `member.resolvedConfig.tag.nameTemplate`, never `rootConfig.tag.nameTemplate`).
+  - **Remove `{ nextVersion, currentVersion }` from `HookRunnerOptions` entirely:** once `patternContext` preserves version keys instead of wiping them, delete `memberReleaseDataList[0]` from `auto.ts` global hooks and delete `MemberVersionData` / `memberVersionDataMap` / `firstMemberVersionData` from `review.prepare.ts` completely. For global hooks, recompute `tagName` only in single-member mode (from the single re-resolved member) and never in multi-member mode.
+  - **Also check override targeting semantics (`docs/TODO.txt:46-48`):** decide when tackling this whether a per-member hook override applies to `rootConfig` (merged + re-resolved) or strictly to that member's overrides, and preserve `workspaceMembers` structure against accidental add/remove during overrides.

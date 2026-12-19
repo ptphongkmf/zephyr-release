@@ -24,18 +24,26 @@ import {
   addReleasesPatternContext,
   addTagPatternContext,
   type ReleaseContextEntry,
+  restoreGlobalPatternContext,
+  setMemberPatternContext,
+  type StringPatternContext,
 } from "../tasks/string-templates-and-patterns/pattern-context.ts";
 import { generatePrepareChangelogReleaseContent } from "../tasks/changelog.ts";
 import { resolveWorkspaceMemberBlock } from "../tasks/proposal.ts";
 import {
+  exportCurrentMemberVariables,
   exportPostCalculateVersionVariables,
   exportPostCommitVariables,
   exportPostProposalVariables,
   exportPreCalculateVersionVariables,
   exportPreCommitVariables,
   exportWorkspaceSummaryVariables,
+  restoreGlobalMemberVariables,
 } from "../tasks/export-variables.ts";
-import type { OperationRunSettings } from "../types/operation-context.ts";
+import type {
+  OperationRunSettings,
+  WorkflowResult,
+} from "../types/operation-context.ts";
 import { addLabelsToProposalOnCreate } from "../tasks/label.ts";
 import type { BootstrapResult } from "./bootstrap.ts";
 import { executeHookWithOverride } from "./hook-runner.ts";
@@ -53,15 +61,13 @@ export async function executeReviewPreparePhase(
   provider: PlatformProvider,
   currentRunSettings: OperationRunSettings,
   bootstrapData: BootstrapResult,
-): Promise<OperationRunSettings> {
+): Promise<WorkflowResult> {
   const {
     workingBranchResult,
     associatedProposalFromBranch,
     triggerContext,
-    patternContext: initialPatternContext,
+    patternContext: basePatternContext,
   } = bootstrapData;
-
-  let patternContext = initialPatternContext;
 
   /**
    * Review prepare phase run settings.
@@ -105,7 +111,7 @@ export async function executeReviewPreparePhase(
     logger.stepSkip(
       "No affected workspace members detected - nothing to release",
     );
-    return runSettings;
+    return { runSettings, patternContext: basePatternContext };
   }
 
   logger.stepFinish(
@@ -118,9 +124,14 @@ export async function executeReviewPreparePhase(
     string,
     MemberVersionData
   >();
+  let lastMemberPatternContext: StringPatternContext | undefined;
 
   for (const member of affectedMembers) {
     const resolvedConfig = member.resolvedConfig;
+    let memberPatternContext = setMemberPatternContext(
+      basePatternContext,
+      member,
+    );
     let memberLabel = "";
 
     if (runSettings.isMultiMember) {
@@ -130,7 +141,7 @@ export async function executeReviewPreparePhase(
       );
       memberLabel = `[${resolvedConfig.name}] `;
       logger.subHeading(`Workspace member: ${resolvedConfig.name}`);
-      provider.setEnv("ZR_NAME", resolvedConfig.name);
+      exportCurrentMemberVariables(provider, member);
     }
 
     // Get current version
@@ -159,19 +170,20 @@ export async function executeReviewPreparePhase(
     await exportPreCalculateVersionVariables(
       provider,
       resolvedCommits,
-      patternContext,
+      memberPatternContext,
     );
     logger.debugStepFinish(
       `${memberLabel}Finished: Export pre calculate version variables`,
     );
 
-    ({ runSettings, patternContext } = await executeHookWithOverride(
-      provider,
-      "preCalculateVersion",
-      resolvedConfig.commandHooks,
-      runSettings,
-      patternContext,
-    ));
+    ({ runSettings, patternContext: memberPatternContext } =
+      await executeHookWithOverride(
+        provider,
+        "preCalculateVersion",
+        resolvedConfig.commandHooks,
+        runSettings,
+        memberPatternContext,
+      ));
 
     // Calculate version
     logger.stepStart(`${memberLabel}Starting: Calculate next version`);
@@ -199,7 +211,6 @@ export async function executeReviewPreparePhase(
     logger.debugStepStart(
       `${memberLabel}Starting: Create fixed version and tag string pattern context`,
     );
-    let memberPatternContext = patternContext;
     if (currentVersion) {
       memberPatternContext = addCurrentVersionPatternContext(
         memberPatternContext,
@@ -329,15 +340,18 @@ export async function executeReviewPreparePhase(
       currentVersion,
     });
 
-    // Update shared pattern context
-    patternContext = memberPatternContext;
+    // Save finished member context without mutating basePatternContext
+    lastMemberPatternContext = memberPatternContext;
+  }
+
+  if (runSettings.isMultiMember) {
+    restoreGlobalMemberVariables(provider, runSettings.rootConfig);
   }
 
   // Export workspace summary variables (after all member versions are known)
   exportWorkspaceSummaryVariables(
     provider,
     runSettings.isMultiMember,
-    affectedMembers[0]?.resolvedConfig.name,
     releaseEntries.map((entry, i) => ({
       name: entry.name,
       nextVersion: entry.nextVersion,
@@ -352,27 +366,41 @@ export async function executeReviewPreparePhase(
   // ═══════════════════════════════════════════════════════════════════
 
   // Set releases pattern context (all workspace members)
-  patternContext = addReleasesPatternContext(patternContext, releaseEntries);
+  let globalPatternContext = addReleasesPatternContext(
+    lastMemberPatternContext ?? basePatternContext,
+    releaseEntries,
+  );
+  if (runSettings.isMultiMember) {
+    globalPatternContext = restoreGlobalPatternContext(
+      globalPatternContext,
+      runSettings.rootConfig,
+    );
+  }
 
   // Get first member version for backward compat in global hooks
   const firstMemberVersionData = memberVersionDataMap.values().next().value;
 
   // preCommit hook (global, root config)
   logger.debugStepStart("Starting: Export pre commit variables");
-  await exportPreCommitVariables(provider, allChangesData, patternContext);
+  await exportPreCommitVariables(
+    provider,
+    allChangesData,
+    globalPatternContext,
+  );
   logger.debugStepFinish("Finished: Export pre commit variables");
 
-  ({ runSettings, patternContext } = await executeHookWithOverride(
-    provider,
-    "preCommit",
-    runSettings.rootConfig.commandHooks,
-    runSettings,
-    patternContext,
-    {
-      nextVersion: firstMemberVersionData?.nextVersion,
-      currentVersion: firstMemberVersionData?.currentVersion,
-    },
-  ));
+  ({ runSettings, patternContext: globalPatternContext } =
+    await executeHookWithOverride(
+      provider,
+      "preCommit",
+      runSettings.rootConfig.commandHooks,
+      runSettings,
+      globalPatternContext,
+      {
+        nextVersion: firstMemberVersionData?.nextVersion,
+        currentVersion: firstMemberVersionData?.currentVersion,
+      },
+    ));
 
   // Commit all changes in one commit
   logger.stepStart("Starting: Commit changes");
@@ -386,26 +414,31 @@ export async function executeReviewPreparePhase(
       targetBranchName: workingBranchResult.name,
       force: true,
     },
-    patternContext,
+    globalPatternContext,
   );
   logger.stepFinish("Finished: Commit changes");
 
   // postCommit hook
   logger.debugStepStart("Starting: Export post commit variables");
-  await exportPostCommitVariables(provider, commitResult.hash, patternContext);
+  await exportPostCommitVariables(
+    provider,
+    commitResult.hash,
+    globalPatternContext,
+  );
   logger.debugStepFinish("Finished: Export post commit variables");
 
-  ({ runSettings, patternContext } = await executeHookWithOverride(
-    provider,
-    "postCommit",
-    runSettings.rootConfig.commandHooks,
-    runSettings,
-    patternContext,
-    {
-      nextVersion: firstMemberVersionData?.nextVersion,
-      currentVersion: firstMemberVersionData?.currentVersion,
-    },
-  ));
+  ({ runSettings, patternContext: globalPatternContext } =
+    await executeHookWithOverride(
+      provider,
+      "postCommit",
+      runSettings.rootConfig.commandHooks,
+      runSettings,
+      globalPatternContext,
+      {
+        nextVersion: firstMemberVersionData?.nextVersion,
+        currentVersion: firstMemberVersionData?.currentVersion,
+      },
+    ));
 
   // ═══════════════════════════════════════════════════════════════════
   // Proposal management (single proposal for all workspace members)
@@ -421,7 +454,7 @@ export async function executeReviewPreparePhase(
     },
     runSettings.inputs,
     runSettings.rootConfig,
-    patternContext,
+    globalPatternContext,
   );
   logger.stepFinish("Finished: Create or update proposal");
 
@@ -461,21 +494,22 @@ export async function executeReviewPreparePhase(
     provider,
     proposal.id,
     undefined,
-    patternContext,
+    globalPatternContext,
   );
   logger.debugStepFinish("Finished: Export post proposal variables");
 
-  ({ runSettings, patternContext } = await executeHookWithOverride(
-    provider,
-    "postProposal",
-    runSettings.rootConfig.commandHooks,
-    runSettings,
-    patternContext,
-    {
-      nextVersion: firstMemberVersionData?.nextVersion,
-      currentVersion: firstMemberVersionData?.currentVersion,
-    },
-  ));
+  ({ runSettings, patternContext: globalPatternContext } =
+    await executeHookWithOverride(
+      provider,
+      "postProposal",
+      runSettings.rootConfig.commandHooks,
+      runSettings,
+      globalPatternContext,
+      {
+        nextVersion: firstMemberVersionData?.nextVersion,
+        currentVersion: firstMemberVersionData?.currentVersion,
+      },
+    ));
 
-  return runSettings;
+  return { runSettings, patternContext: globalPatternContext };
 }

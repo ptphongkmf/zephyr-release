@@ -1,6 +1,9 @@
+export type StringPatternContext = Record<string, unknown>;
+
 export type FixedBaseStringPattern =
   // Project info
   | "name"
+  | "title"
   | "host"
   | "namespace"
   | "repository"
@@ -12,6 +15,11 @@ export type FixedBaseStringPattern =
   | "timeZone"
   // Run context
   | "isMultiMember";
+
+export type FixedMemberStringPattern =
+  | "name"
+  | "title"
+  | "memberRelativePath";
 
 export type FixedDatetimeStringPattern =
   | "timestamp"
