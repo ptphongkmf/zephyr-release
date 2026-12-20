@@ -1,7 +1,7 @@
 # Plan 8: Fix per-member pattern context scoping, context bleed, and export variables
 
 > **Tracks**: `drafts/draft-8.md`
-> **Status**: planned
+> **Status**: completed
 
 ---
 
