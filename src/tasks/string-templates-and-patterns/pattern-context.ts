@@ -273,6 +273,23 @@ export function addReleasesPatternContext(
   return { ...patternContext, releases };
 }
 
+export function buildGlobalPatternContext(
+  basePatternContext: StringPatternContext,
+  lastMemberPatternContext: StringPatternContext | undefined,
+  releases: ReleaseContextEntry[],
+  rootConfig: Pick<RootConfigOutput, "name">,
+  isMultiMember: boolean,
+): StringPatternContext {
+  let context = addReleasesPatternContext(
+    lastMemberPatternContext ?? basePatternContext,
+    releases,
+  );
+  if (isMultiMember) {
+    context = restoreGlobalPatternContext(context, rootConfig);
+  }
+  return context;
+}
+
 // --- Stringify ---
 
 export async function stringifyPatternContext(

@@ -19,8 +19,8 @@ import {
   addNextVersionPatternContext,
   addReleasesPatternContext,
   addTagPatternContext,
+  buildGlobalPatternContext,
   type ReleaseContextEntry,
-  restoreGlobalPatternContext,
   setMemberPatternContext,
   type StringPatternContext,
 } from "../tasks/string-templates-and-patterns/pattern-context.ts";
@@ -51,6 +51,7 @@ export async function executeReviewPublishPhase(
    * Publish phase run settings.
    */
   let runSettings: OperationRunSettings = currentRunSettings;
+  let patternContext: StringPatternContext = basePatternContext;
 
   // ═══════════════════════════════════════════════════════════════════
   // Phase 1: Per-member version extraction and pattern context
@@ -190,27 +191,16 @@ export async function executeReviewPublishPhase(
     workspaceMembers.map((member) => member.resolvedConfig.name ?? "root"),
   );
 
-  let globalPatternContext = addReleasesPatternContext(
-    memberPublishDataList.at(-1)?.patternContext ?? basePatternContext,
-    releaseEntries,
-  );
-  if (runSettings.isMultiMember) {
-    globalPatternContext = restoreGlobalPatternContext(
-      globalPatternContext,
-      runSettings.rootConfig,
-    );
-  }
-
   // ═══════════════════════════════════════════════════════════════════
   // Phase 2: Per-member tags and releases
   // ═══════════════════════════════════════════════════════════════════
+
+  let lastMemberPatternContext: StringPatternContext | undefined;
 
   if (runSettings.rootConfig.tag.createTag) {
     logger.heading(
       "Review release flow (publish): Creating tag and release...",
     );
-
-    let lastPublishMemberPatternContext: StringPatternContext | undefined;
 
     for (const memberData of memberPublishDataList) {
       const { resolvedConfig, relativePath } = memberData.member;
@@ -366,20 +356,11 @@ export async function executeReviewPublishPhase(
           { nextVersion: nextVersion! },
         ));
 
-      lastPublishMemberPatternContext = memberPatternContext;
+      lastMemberPatternContext = memberPatternContext;
     }
 
     if (runSettings.isMultiMember) {
       restoreGlobalMemberVariables(provider, runSettings.rootConfig);
-    }
-
-    if (lastPublishMemberPatternContext) {
-      globalPatternContext = runSettings.isMultiMember
-        ? restoreGlobalPatternContext(
-          lastPublishMemberPatternContext,
-          runSettings.rootConfig,
-        )
-        : lastPublishMemberPatternContext;
     }
   } else {
     logger.heading(
@@ -387,5 +368,13 @@ export async function executeReviewPublishPhase(
     );
   }
 
-  return { runSettings, patternContext: globalPatternContext };
+  patternContext = buildGlobalPatternContext(
+    basePatternContext,
+    lastMemberPatternContext ?? memberPublishDataList.at(-1)?.patternContext,
+    releaseEntries,
+    runSettings.rootConfig,
+    runSettings.isMultiMember,
+  );
+
+  return { runSettings, patternContext };
 }

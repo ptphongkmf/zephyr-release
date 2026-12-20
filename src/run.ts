@@ -90,7 +90,10 @@ export async function run(provider: PlatformProvider) {
         bootstrapData.patternContext,
       );
       runSettings = hookResult.runSettings;
-      bootstrapData.patternContext = hookResult.patternContext;
+      bootstrapData = {
+        ...bootstrapData,
+        patternContext: hookResult.patternContext,
+      };
       finalPatternContext = hookResult.patternContext;
     }
 

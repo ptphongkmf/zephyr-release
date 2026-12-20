@@ -32,8 +32,8 @@ import {
   addNextVersionPatternContext,
   addReleasesPatternContext,
   addTagPatternContext,
+  buildGlobalPatternContext,
   type ReleaseContextEntry,
-  restoreGlobalPatternContext,
   setMemberPatternContext,
   type StringPatternContext,
 } from "../tasks/string-templates-and-patterns/pattern-context.ts";
@@ -90,6 +90,7 @@ export async function executeAutoReleaseFlow(
    * Auto release flow run settings.
    */
   let runSettings: OperationRunSettings = currentRunSettings;
+  let patternContext: StringPatternContext = basePatternContext;
 
   // ═══════════════════════════════════════════════════════════════════
   // Phase 1: Per-member version/changelog/files
@@ -126,7 +127,7 @@ export async function executeAutoReleaseFlow(
     logger.stepSkip(
       "No affected workspace members detected - nothing to release",
     );
-    return { runSettings, patternContext: basePatternContext };
+    return { runSettings, patternContext };
   }
 
   logger.stepFinish(
@@ -136,7 +137,6 @@ export async function executeAutoReleaseFlow(
   const releaseEntries: ReleaseContextEntry[] = [];
   const allChangesData = new Map<string, string | null>();
   const memberReleaseDataList: MemberReleaseData[] = [];
-  let lastMemberPatternContext: StringPatternContext | undefined;
 
   for (const member of affectedMembers) {
     const resolvedConfig = member.resolvedConfig;
@@ -344,9 +344,6 @@ export async function executeAutoReleaseFlow(
       tagName,
       patternContext: memberPatternContext,
     });
-
-    // Save finished member context without mutating basePatternContext
-    lastMemberPatternContext = memberPatternContext;
   }
 
   if (runSettings.isMultiMember) {
@@ -370,39 +367,35 @@ export async function executeAutoReleaseFlow(
   // Phase 2: Global commit
   // ═══════════════════════════════════════════════════════════════════
 
-  // Set releases pattern context (all workspace members)
-  let globalPatternContext = addReleasesPatternContext(
-    lastMemberPatternContext ?? basePatternContext,
+  // Build global pattern context with all workspace member releases
+  patternContext = buildGlobalPatternContext(
+    basePatternContext,
+    memberReleaseDataList.at(-1)?.patternContext,
     releaseEntries,
+    runSettings.rootConfig,
+    runSettings.isMultiMember,
   );
-  if (runSettings.isMultiMember) {
-    globalPatternContext = restoreGlobalPatternContext(
-      globalPatternContext,
-      runSettings.rootConfig,
-    );
-  }
 
   // preCommit hook (global, root config)
   logger.debugStepStart("Starting: Export pre commit variables");
   await exportPreCommitVariables(
     provider,
     allChangesData,
-    globalPatternContext,
+    patternContext,
   );
   logger.debugStepFinish("Finished: Export pre commit variables");
 
-  ({ runSettings, patternContext: globalPatternContext } =
-    await executeHookWithOverride(
-      provider,
-      "preCommit",
-      runSettings.rootConfig.commandHooks,
-      runSettings,
-      globalPatternContext,
-      {
-        nextVersion: memberReleaseDataList[0]?.nextVersion,
-        currentVersion: memberReleaseDataList[0]?.currentVersion,
-      },
-    ));
+  ({ runSettings, patternContext } = await executeHookWithOverride(
+    provider,
+    "preCommit",
+    runSettings.rootConfig.commandHooks,
+    runSettings,
+    patternContext,
+    {
+      nextVersion: memberReleaseDataList[0]?.nextVersion,
+      currentVersion: memberReleaseDataList[0]?.currentVersion,
+    },
+  ));
 
   // Commit all changes in one commit
   logger.stepStart("Starting: Commit changes");
@@ -416,7 +409,7 @@ export async function executeAutoReleaseFlow(
       targetBranchName: runSettings.inputs.triggerBranchName,
       force: false,
     },
-    globalPatternContext,
+    patternContext,
   );
   logger.stepFinish("Finished: Commit changes");
 
@@ -425,7 +418,7 @@ export async function executeAutoReleaseFlow(
   await exportPostCommitVariables(
     provider,
     commitResult.hash,
-    globalPatternContext,
+    patternContext,
   );
   logger.debugStepFinish("Finished: Export post commit variables");
 
@@ -439,24 +432,23 @@ export async function executeAutoReleaseFlow(
     {
       rootConfig: runSettings.rootConfig,
     },
-    globalPatternContext,
+    patternContext,
   );
   logger.debugStepFinish(
     "Finished: Export post proposal variables (auto release flow)",
   );
 
-  ({ runSettings, patternContext: globalPatternContext } =
-    await executeHookWithOverride(
-      provider,
-      "postCommit",
-      runSettings.rootConfig.commandHooks,
-      runSettings,
-      globalPatternContext,
-      {
-        nextVersion: memberReleaseDataList[0]?.nextVersion,
-        currentVersion: memberReleaseDataList[0]?.currentVersion,
-      },
-    ));
+  ({ runSettings, patternContext } = await executeHookWithOverride(
+    provider,
+    "postCommit",
+    runSettings.rootConfig.commandHooks,
+    runSettings,
+    patternContext,
+    {
+      nextVersion: memberReleaseDataList[0]?.nextVersion,
+      currentVersion: memberReleaseDataList[0]?.currentVersion,
+    },
+  ));
 
   // ═══════════════════════════════════════════════════════════════════
   // Phase 3: Per-member tags and releases
@@ -467,7 +459,7 @@ export async function executeAutoReleaseFlow(
       "Auto release flow (publish): Creating tag and release...",
     );
 
-    let lastPublishMemberPatternContext: StringPatternContext | undefined;
+    let lastMemberPatternContext: StringPatternContext | undefined;
 
     for (const memberData of memberReleaseDataList) {
       const resolvedConfig = memberData.member.resolvedConfig;
@@ -610,20 +602,21 @@ export async function executeAutoReleaseFlow(
           },
         ));
 
-      lastPublishMemberPatternContext = memberPatternContext;
+      lastMemberPatternContext = memberPatternContext;
     }
 
     if (runSettings.isMultiMember) {
       restoreGlobalMemberVariables(provider, runSettings.rootConfig);
     }
 
-    if (lastPublishMemberPatternContext) {
-      globalPatternContext = runSettings.isMultiMember
-        ? restoreGlobalPatternContext(
-          lastPublishMemberPatternContext,
-          runSettings.rootConfig,
-        )
-        : lastPublishMemberPatternContext;
+    if (lastMemberPatternContext) {
+      patternContext = buildGlobalPatternContext(
+        basePatternContext,
+        lastMemberPatternContext,
+        releaseEntries,
+        runSettings.rootConfig,
+        runSettings.isMultiMember,
+      );
     }
   } else {
     logger.title(
@@ -631,5 +624,5 @@ export async function executeAutoReleaseFlow(
     );
   }
 
-  return { runSettings, patternContext: globalPatternContext };
+  return { runSettings, patternContext };
 }
