@@ -97,10 +97,10 @@ Original casing and structure are preserved ("least surprise" principle).
 
 Type: `string`
 
-Display title for this workspace member's section heading in the release proposal body.\
+Display title for this workspace member's section heading in the release proposal body, also available in string templates as `{{ title }}`.\
 The proposal body always uses this value as the heading; falls back to `name` if not set.
 
-Does not affect tag names, env vars, branch names, or any other computed value - it is purely cosmetic.
+Does not affect tag names, env vars, or branch names unless referenced explicitly in a template.
 
 [⬆ Back to top](#table-of-content)
 

@@ -30,7 +30,8 @@ These patterns let you inject dynamic values into your templates. Because Zephyr
 These patterns are available starting from the bootstrap phase, meaning they can be used across the entire release operation.
 
 - Custom Patterns that user defined from [`custom-string-patterns`](./config-options.md#custom-string-patterns-optional)
-- name, host, namespace, repository, commitPathPart, referencePathPart
+- name, title, host, namespace, repository, commitPathPart, referencePathPart
+- memberRelativePath *(set per workspace member during member stages; preserved at root in single-member mode)*
 - triggerBranchName, workingBranchName
 - timeZone
 - isMultiMember
@@ -81,7 +82,9 @@ These string patterns are resolved at runtime and remain fixed for the lifetime 
 
 <br>
 
-- `{{ name }}`: Project/package/module name (set via [`name`](./config-options.md#name-optional); in multi-member mode, the workspace member name)
+- `{{ name }}`: Project/package/module name (set via [`name`](./config-options.md#name-optional)). During per-member stages in multi-member mode, this holds the active workspace member's `name`; on global phases, it falls back to the root config's `name`.
+- `{{ title }}`: Display title for the active workspace member (set via [`title`](./workspace-member-config-options.md#title-optional), falling back to `name`, or `"root"` in single-member mode when `name` is omitted). On global phases in multi-member mode, it falls back to the root config's `name`.
+- `{{ memberRelativePath }}`: Relative path from the workspace root to the active workspace member directory (for example, `"packages/core"` in multi-member mode or `"."` in single-member mode). Unset on global phases in multi-member mode.
 - `{{ host }}`: Repository host
 - `{{ namespace }}`: Repository namespace (organization or user)
 - `{{ repository }}`: Repository name

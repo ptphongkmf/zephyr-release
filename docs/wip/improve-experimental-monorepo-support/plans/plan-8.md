@@ -39,6 +39,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
 ### Phase 1: Core types, pattern context helpers, and export variable helpers
 
 **Files (5 source files):**
+
 - `src/types/string-patterns.ts`
 - `src/types/operation-context.ts`
 - `src/types/operation-variables.ts`
@@ -46,9 +47,11 @@ Checking every touched file live against `draft-8.md` confirmed these additional
 - `src/tasks/export-variables.ts`
 
 #### 1.1 `src/types/string-patterns.ts`
+
 - Add `export type StringPatternContext = Record<string, unknown>;`.
 - Add `"title"` to `FixedBaseStringPattern` (right after `"name"`).
 - Add `FixedMemberStringPattern`:
+
   ```ts
   export type FixedMemberStringPattern =
     | "name"
@@ -57,8 +60,10 @@ Checking every touched file live against `draft-8.md` confirmed these additional
   ```
 
 #### 1.2 `src/types/operation-context.ts`
+
 - Import `type StringPatternContext` from `./string-patterns.ts`.
 - Export `WorkflowResult`:
+
   ```ts
   export interface WorkflowResult {
     runSettings: OperationRunSettings;
@@ -67,6 +72,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
   ```
 
 #### 1.3 `src/types/operation-variables.ts`
+
 - In `OperationVariables`:
   - Add `isMultiMember: string;` under Base operation variables.
   - Add `name: string;` under Dynamic operation variables.
@@ -75,25 +81,31 @@ Checking every touched file live against `draft-8.md` confirmed these additional
 - In `DynamicOperationVariables`:
   - Add `"name"`.
 - Add `CurrentMemberVariables`:
+
   ```ts
   export type CurrentMemberVariables = Pick<OperationVariables, "name">;
   ```
+
 - In `WorkspaceSummaryVariables`:
   - Remove `isMultiMember: string;` and `name: string;`, leaving only `workspaceMembers: string;` and `affectedWorkspaceMembers: string;`.
 
 #### 1.4 `src/tasks/string-templates-and-patterns/pattern-context.ts`
+
 - Import `type FixedMemberStringPattern` and `type StringPatternContext` from `../../types/string-patterns.ts`, and re-export `export type { StringPatternContext };` so existing callers keep working without import churn.
 - Import `type ResolvedWorkspaceMember` from `../../types/workspace-member.ts`.
 - Simplify `AddBaseContextConfigParams` (L50-54) to drop the unused `review` field:
+
   ```ts
   export type AddBaseContextConfigParams = Pick<
     RootConfigOutput,
     "name" | "timeZone"
   >;
   ```
+
 - In `addBasePatternContext` (L66-82):
   - Set `title: rootConfig.name` alongside `name: rootConfig.name` (checked by `satisfies Record<Exclude<FixedBaseStringPattern, "workingBranchName">, string | number | boolean | undefined>`).
 - Add `setMemberPatternContext`:
+
   ```ts
   export function setMemberPatternContext(
     patternContext: StringPatternContext,
@@ -113,7 +125,9 @@ Checking every touched file live against `draft-8.md` confirmed these additional
     return { ...patternContext, ...memberContext };
   }
   ```
+
 - Add `restoreGlobalPatternContext`:
+
   ```ts
   export function restoreGlobalPatternContext(
     patternContext: StringPatternContext,
@@ -135,6 +149,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
   ```
 
 #### 1.5 `src/tasks/export-variables.ts`
+
 - Import `type CurrentMemberVariables` from `../types/operation-variables.ts` and `type ResolvedWorkspaceMember` from `../types/workspace-member.ts`.
 - In `exportBaseOperationVariables` (L42-157):
   - Add `isMultiMember: boolean;` to `options`.
@@ -142,6 +157,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
     - `isMultiMember: isMultiMember ? "true" : "false",`
     - `name: rootConfig.name ?? "",`
 - Add env-only active-member helpers:
+
   ```ts
   export function exportCurrentMemberVariables(
     provider: PlatformProvider,
@@ -179,6 +195,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
     });
   }
   ```
+
 - In `exportWorkspaceSummaryVariables` (L424-483):
   - Update doc comment to reflect summary variables are `ZR_WORKSPACE_MEMBERS` and `ZR_AFFECTED_WORKSPACE_MEMBERS` (no longer `ZR_IS_MULTI_MEMBER` or `ZR_NAME`).
   - Remove `currentMemberName: string | undefined` parameter.
@@ -191,6 +208,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
 ### Phase 2: Workflows and main runner (`src/run.ts`)
 
 **Files (5 source files):**
+
 - `src/workflows/review.prepare.ts`
 - `src/workflows/review.publish.ts`
 - `src/workflows/review.ts`
@@ -198,6 +216,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
 - `src/run.ts`
 
 #### 2.1 `src/workflows/review.prepare.ts`
+
 - Update imports:
   - Add `restoreGlobalPatternContext`, `setMemberPatternContext`, and `type StringPatternContext` from `../tasks/string-templates-and-patterns/pattern-context.ts`.
   - Add `exportCurrentMemberVariables` and `restoreGlobalMemberVariables` from `../tasks/export-variables.ts`.
@@ -217,6 +236,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
   - Update `exportWorkspaceSummaryVariables` call (L337-348) to drop the removed 3rd arg (`affectedMembers[0]?.resolvedConfig.name`).
 - Phase 2 (L354-480):
   - Build explicit `globalPatternContext`:
+
     ```ts
     let globalPatternContext = addReleasesPatternContext(
       lastMemberPatternContext ?? basePatternContext,
@@ -229,10 +249,12 @@ Checking every touched file live against `draft-8.md` confirmed these additional
       );
     }
     ```
+
   - Thread `globalPatternContext` through `preCommit`, `commitChangesToBranch`, `postCommit`, `createOrUpdateProposal`, `exportPostProposalVariables`, and `postProposal`.
   - Return `{ runSettings, patternContext: globalPatternContext }`.
 
 #### 2.2 `src/workflows/review.publish.ts`
+
 - Update imports:
   - Add `exportCurrentMemberVariables`, `exportWorkspaceSummaryVariables`, and `restoreGlobalMemberVariables` from `../tasks/export-variables.ts`.
   - Add `restoreGlobalPatternContext` and `setMemberPatternContext` from `../tasks/string-templates-and-patterns/pattern-context.ts`.
@@ -249,6 +271,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
   - Remove `patternContext = memberPatternContext;` at L172.
 - Right after Phase 1 loop (before Phase 2, around L175):
   - Call `exportWorkspaceSummaryVariables`:
+
     ```ts
     exportWorkspaceSummaryVariables(
       provider,
@@ -262,7 +285,9 @@ Checking every touched file live against `draft-8.md` confirmed these additional
       workspaceMembers.map((member) => member.resolvedConfig.name ?? "root"),
     );
     ```
+
   - Build baseline `globalPatternContext`:
+
     ```ts
     let globalPatternContext = addReleasesPatternContext(
       memberPublishDataList.at(-1)?.patternContext ?? basePatternContext,
@@ -275,6 +300,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
       );
     }
     ```
+
 - Inside Phase 2 `if (runSettings.rootConfig.tag.createTag)` (L179-348):
   - Declare `let lastPublishMemberPatternContext: StringPatternContext | undefined;`.
   - Inside `for (const memberData of memberPublishDataList)`:
@@ -285,6 +311,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
   - Right after the Phase 2 loop ends:
     - Call `if (runSettings.isMultiMember) { restoreGlobalMemberVariables(provider, runSettings.rootConfig); }`.
     - Update `globalPatternContext`:
+
       ```ts
       if (lastPublishMemberPatternContext) {
         globalPatternContext = runSettings.isMultiMember
@@ -295,9 +322,11 @@ Checking every touched file live against `draft-8.md` confirmed these additional
           : lastPublishMemberPatternContext;
       }
       ```
+
 - Return `{ runSettings, patternContext: globalPatternContext }`.
 
 #### 2.3 `src/workflows/review.ts`
+
 - Import `type WorkflowResult` from `../types/operation-context.ts`.
 - Change return type of `executeReviewReleaseFlow` to `Promise<WorkflowResult>`.
 - Track `let patternContext = bootstrapData.patternContext;`.
@@ -305,6 +334,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
 - Return `{ runSettings, patternContext }`.
 
 #### 2.4 `src/workflows/auto.ts`
+
 - Update imports:
   - Add `exportCurrentMemberVariables` and `restoreGlobalMemberVariables` from `../tasks/export-variables.ts`.
   - Add `restoreGlobalPatternContext` and `setMemberPatternContext` from `../tasks/string-templates-and-patterns/pattern-context.ts`.
@@ -324,6 +354,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
   - Update `exportWorkspaceSummaryVariables` call (L345-356) to drop the removed 3rd arg.
 - Phase 2 (L362-429):
   - Build explicit `globalPatternContext`:
+
     ```ts
     let globalPatternContext = addReleasesPatternContext(
       lastMemberPatternContext ?? basePatternContext,
@@ -336,6 +367,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
       );
     }
     ```
+
   - Thread `globalPatternContext` through `preCommit`, `commitChangesToBranch`, `postCommit`, `exportPostProposalVariables`, and `executeHookWithOverride("postCommit", ...)`.
 - Phase 3 (L435-596):
   - Inside `if (runSettings.rootConfig.tag.createTag)`:
@@ -346,6 +378,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
     - Right after Phase 3 loop ends:
       - Call `if (runSettings.isMultiMember) { restoreGlobalMemberVariables(provider, runSettings.rootConfig); }`.
       - Update `globalPatternContext`:
+
         ```ts
         if (lastPublishMemberPatternContext) {
           globalPatternContext = runSettings.isMultiMember
@@ -356,15 +389,18 @@ Checking every touched file live against `draft-8.md` confirmed these additional
             : lastPublishMemberPatternContext;
         }
         ```
+
 - Return `{ runSettings, patternContext: globalPatternContext }`.
 
 #### 2.5 `src/run.ts`
+
 - Import `restoreGlobalMemberVariables` from `./tasks/export-variables.ts` and `type StringPatternContext` from `./types/string-patterns.ts`.
 - Track `let finalPatternContext: StringPatternContext | undefined;`.
 - After `bootstrapOperation`: set `finalPatternContext = bootstrapData.patternContext;`.
 - Pass `isMultiMember: runSettings.isMultiMember` into `exportBaseOperationVariables` (L66-76).
 - After `preRun` override (L87-88): update `bootstrapData.patternContext = hookResult.patternContext;` and `finalPatternContext = hookResult.patternContext;`.
 - Update workflow calls (L92-107):
+
   ```ts
   switch (runSettings.rootConfig.releaseFlow) {
     case "review":
@@ -385,17 +421,21 @@ Checking every touched file live against `draft-8.md` confirmed these additional
       break;
   }
   ```
+
 - In `exportFinalOperationVariables` (L109-113): pass `finalPatternContext ?? bootstrapData.patternContext` instead of `bootstrapData!.patternContext`.
 - In `catch (error)` (L114-129):
   - Restore global `ZR_NAME` before `postRun` if an error or `SafeExit` interrupted a per-member loop:
+
     ```ts
     if (runSettings.isMultiMember) {
       restoreGlobalMemberVariables(provider, runSettings.rootConfig);
     }
     ```
+
   - Pass `finalPatternContext ?? bootstrapData?.patternContext ?? {}` into `exportFinalOperationVariables`.
 
 #### Phase 2 verification
+
 - Run `deno task check` (expect 0 type errors across the entire codebase).
 - Run `deno task build` (expect clean bundle).
 - Grep `src/` for any remaining inline `provider.setEnv("ZR_NAME"` calls (expect 0 hits).
@@ -405,6 +445,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
 ### Phase 2.5: Simplify workflow pattern context bindings and remove `bootstrapData` mutation
 
 **Files (5 source files):**
+
 - `src/tasks/string-templates-and-patterns/pattern-context.ts`
 - `src/workflows/review.prepare.ts`
 - `src/workflows/review.publish.ts`
@@ -412,8 +453,10 @@ Checking every touched file live against `draft-8.md` confirmed these additional
 - `src/run.ts`
 
 #### 2.5.1 `src/tasks/string-templates-and-patterns/pattern-context.ts`
+
 - Keep `StringPatternContext` as `Record<string, unknown>` (no `Readonly<T>` change).
 - Add pure helper `buildGlobalPatternContext` to remove repeated `addReleasesPatternContext` + `if (isMultiMember) restoreGlobalPatternContext(...)` blocks across workflows:
+
   ```ts
   export function buildGlobalPatternContext(
     basePatternContext: StringPatternContext,
@@ -434,12 +477,14 @@ Checking every touched file live against `draft-8.md` confirmed these additional
   ```
 
 #### 2.5.2 `src/workflows/review.prepare.ts`
+
 - Replace `addReleasesPatternContext` and `restoreGlobalPatternContext` imports with `buildGlobalPatternContext`.
 - At top of `executeReviewPreparePhase` (mirroring `let runSettings = currentRunSettings`):
   - Keep `const { ..., patternContext: basePatternContext } = bootstrapData;`.
   - Declare `let patternContext: StringPatternContext = basePatternContext;` (used across the function: early return on 0 affected members, Phase 2 global commit/proposal, and final return).
 - Keep `let lastMemberPatternContext: StringPatternContext | undefined;` placed right above the Phase 1 loop (loop-scoped tracker).
 - After Phase 1 loop, replace the `globalPatternContext` block with:
+
   ```ts
   patternContext = buildGlobalPatternContext(
     basePatternContext,
@@ -449,15 +494,18 @@ Checking every touched file live against `draft-8.md` confirmed these additional
     runSettings.isMultiMember,
   );
   ```
+
 - Use `patternContext` throughout Phase 2 and return `{ runSettings, patternContext }`.
 
 #### 2.5.3 `src/workflows/review.publish.ts`
+
 - Import `buildGlobalPatternContext` (removing `restoreGlobalPatternContext` import; keep `addReleasesPatternContext` for Phase 2's per-member `memberPatternContext`).
 - At top of `executeReviewPublishPhase`:
   - Declare `let patternContext: StringPatternContext = basePatternContext;`.
 - Remove the duplicate `let globalPatternContext = ...` build right after Phase 1 (before Phase 2).
 - Declare `let lastMemberPatternContext: StringPatternContext | undefined;` right above `if (runSettings.rootConfig.tag.createTag)` (replaces `lastPublishMemberPatternContext`), assign it at the end of each Phase 2 iteration, and keep `restoreGlobalMemberVariables` right after the Phase 2 loop.
 - Compute `patternContext` **once** right before `return` (handles both `createTag: true` and `false` identically with zero double-building):
+
   ```ts
   patternContext = buildGlobalPatternContext(
     basePatternContext,
@@ -471,12 +519,14 @@ Checking every touched file live against `draft-8.md` confirmed these additional
   ```
 
 #### 2.5.4 `src/workflows/auto.ts`
+
 - Import `buildGlobalPatternContext` (removing `restoreGlobalPatternContext` import; keep `addReleasesPatternContext` for Phase 3's per-member `memberPatternContext`).
 - At top of `executeAutoReleaseFlow`:
   - Keep `const { triggerContext, patternContext: basePatternContext } = opts;`.
   - Declare `let patternContext: StringPatternContext = basePatternContext;`.
 - Remove `lastMemberPatternContext` from Phase 1 (`memberReleaseDataList.at(-1)?.patternContext` already stores it).
 - Entering Phase 2, replace the `globalPatternContext` block with:
+
   ```ts
   patternContext = buildGlobalPatternContext(
     basePatternContext,
@@ -486,10 +536,12 @@ Checking every touched file live against `draft-8.md` confirmed these additional
     runSettings.isMultiMember,
   );
   ```
+
 - Use `patternContext` throughout Phase 2.
 - Inside Phase 3 (`if (runSettings.rootConfig.tag.createTag)`):
   - Rename `lastPublishMemberPatternContext` to `lastMemberPatternContext`, placed right above the Phase 3 loop.
   - After the loop (after `restoreGlobalMemberVariables`):
+
     ```ts
     if (lastMemberPatternContext) {
       patternContext = buildGlobalPatternContext(
@@ -501,10 +553,13 @@ Checking every touched file live against `draft-8.md` confirmed these additional
       );
     }
     ```
+
 - Return `{ runSettings, patternContext }`.
 
 #### 2.5.5 `src/run.ts`
+
 - Replace `bootstrapData.patternContext = hookResult.patternContext;` with pure shallow copy:
+
   ```ts
   bootstrapData = {
     ...bootstrapData,
@@ -513,6 +568,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
   ```
 
 #### Phase 2.5 verification
+
 - Run `deno task check` (expect 0 errors).
 - Run `deno task build` (expect clean bundle).
 
@@ -521,6 +577,7 @@ Checking every touched file live against `draft-8.md` confirmed these additional
 ### Phase 3: Schema metadata, docs, TODO cleanup, and runtime verification
 
 **Files (6 files):**
+
 - `src/schemas/configs/workspace-member-config.ts`
 - `docs/string-templates-and-patterns.md`
 - `docs/workspace-member-config-options.md`
@@ -529,9 +586,11 @@ Checking every touched file live against `draft-8.md` confirmed these additional
 - `docs/TODO.txt`
 
 #### 3.1 `src/schemas/configs/workspace-member-config.ts`
+
 - Update `title` description (L64-68) to note that it is also available in string templates as `{{ title }}` (replacing the line claiming it does not affect any other computed value, while keeping that it does not affect tags, env vars, or branch names).
 
 #### 3.2 `docs/string-templates-and-patterns.md`
+
 - `Lifecycle Overview > Base` (L33): add `title` after `name`, and add a bullet for `memberRelativePath` noting it is set per workspace member during member stages (and preserved at root in single-member mode).
 - `Pattern Details > Fixed String Patterns > Base` (L84):
   - Clarify `{{ name }}`: project/package/module name from `name`; inside per-member stages in multi-member mode it holds the active workspace member's `name`, and on global phases it falls back to the root config's `name`.
@@ -539,21 +598,26 @@ Checking every touched file live against `draft-8.md` confirmed these additional
   - Add `{{ memberRelativePath }}`: relative path from the workspace root to the active workspace member directory (for example, `"packages/core"` in multi-member mode or `"."` in single-member mode); unset on global phases in multi-member mode.
 
 #### 3.3 `docs/workspace-member-config-options.md`
+
 - Update `### title (Optional)` (L100-103): note that `title` is also available in string templates as `{{ title }}` (matching `workspace-member-config.ts`), and does not affect tag names, env vars, or branch names unless referenced explicitly in a template.
 
 #### 3.4 `docs/command-hooks.md`
+
 - Update `### Global Hook Behavior` item 2 (L178): change "`ZR_NAME` is not set (or empty)." to "`ZR_NAME` is set to the root config's `name` (or empty string if omitted)."
 
 #### 3.5 `docs/export-variables.md` (minimal factual sync; full restructure stays in Draft 9)
+
 - `Lifecycle Overview > Base` (L26-44): add `- [isMultiMember](#ismultimember)`.
 - `Lifecycle Overview > Dynamic` (L50-53): add `- [name](#name)`.
 - `## Workspace Member Variables > ### Summary Variables` (L336): clarify that summary variables (`workspaceMembers`, `affectedWorkspaceMembers`) are exported after per-member version extraction/calculation finishes (before commit in prepare/auto, and before tag/release in publish), while `isMultiMember` is available from Base and `name` updates dynamically per active member.
 - `#### name` (L346-352): clarify that `ZR_NAME` / `zr-name` starts at the root config's `name` (or empty string if omitted); during per-member command hooks in multi-member mode, `ZR_NAME` (env) switches to the active workspace member's name and restores to the root config's `name` on global hooks.
 
 #### 3.6 `docs/TODO.txt`
+
 - Remove line 40 (`- in review.publish, why is there a provider.setEnv("ZR_NAME", resolvedConfig.name); in there? should it be in its own export varaible function?`), now resolved by `exportCurrentMemberVariables` and `restoreGlobalMemberVariables`.
 
 #### Phase 3 verification
+
 1. Run `deno task check`, `deno check scripts/gen-json-schema.ts`, and `deno task build` (expect 0 errors).
 2. Run a scratch verification script (`scratch/verify-plan-8.ts`, outside the repo) that exercises:
    - `addBasePatternContext`, `setMemberPatternContext`, and `restoreGlobalPatternContext` across two multi-member iterations where member #1 has `currentVersion = 1.2.3`, `nextVersion = 1.3.0`, `tagName = "core-v1.3.0"`, `changelogRelease = "..."`, and member #2 is on its initial release (`currentVersion = undefined`, `nextVersion = 0.1.0`, `tagName = "cli-v0.1.0"`):

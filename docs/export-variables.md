@@ -41,12 +41,14 @@ These variables are available starting from the first [`command-hooks > pre-run`
 - [releaseFlow](#releaseflow)
 - [operation](#operation)
 - [jobs](#jobs)
+- [isMultiMember](#ismultimember)
 - [startTime](#starttime)
 
 #### Dynamic (available at all time)
 
 These variables are exposed continuously throughout the operation, and their values are updated for each stage. Additionally, although they are labeled as available at all times, a value might or might not exist during some stages (such as `proposalId`).
 
+- [name](#name)
 - [rawRootConfig](#rawrootconfig)
 - [rootConfig](#rootconfig)
 - [patternContext](#patterncontext)
@@ -333,11 +335,11 @@ Summary variables below are exported in both single-member and multi-member (mon
 
 ### Summary Variables
 
-These are exported after all per-member version calculations complete, before the commit phase.
+Summary variables (`workspaceMembers`, `affectedWorkspaceMembers`) are exported after per-member version calculation or extraction finishes (before the commit phase in `propose` / `autorelease`, and before the tag/release phase in `release`). `isMultiMember` is available from the Base stage, and `name` updates dynamically per active member.
 
 #### isMultiMember
 
-Whether the operation is running in multi-member mode (monorepo).
+Whether the operation is running in multi-member mode (monorepo). Available from the Base stage.
 
 - Output: `zr-is-multi-member`
 - Env: `ZR_IS_MULTI_MEMBER`
@@ -345,7 +347,7 @@ Whether the operation is running in multi-member mode (monorepo).
 
 #### name
 
-The current workspace member name. Updated during per-member phases.
+Initialized at the Base stage to the root config's `name` (or empty string if omitted). During per-member command hooks in multi-member mode, the `ZR_NAME` environment variable switches to the active workspace member's name and restores to the root config's `name` on global hooks.
 
 - Output: `zr-name`
 - Env: `ZR_NAME`

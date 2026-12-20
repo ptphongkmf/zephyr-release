@@ -175,7 +175,7 @@ When a hook fires globally:
 
 1. **Config source**: Always uses the **root** config's `command-hooks` definition. Member-level `command-hooks` for global hooks are **ignored**.
 
-2. **Context**: `ZR_NAME` is not set (or empty). Global hooks operate on the aggregated state across all workspace members.
+2. **Context**: `ZR_NAME` is set to the root config's `name` (or empty string if omitted). Global hooks operate on the aggregated state across all workspace members.
 
 > [!NOTE]
 > If a workspace member defines `pre-commit`, `post-commit`, or `post-proposal` in its `command-hooks`, those definitions are strictly invalid. These hooks only execute globally, so they must be defined in the root config's `command-hooks`.

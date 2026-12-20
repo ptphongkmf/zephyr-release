@@ -62,9 +62,9 @@ export const WorkspaceMemberConfigSchema = v.pipe(
         v.optional(trimNonEmptyStringSchema),
         v.metadata({
           description:
-            "Display title for this workspace member's section heading in the release proposal body.\n" +
+            "Display title for this workspace member's section heading in the release proposal body, also available in string templates as {{ title }}.\n" +
             "The proposal body always uses this value as the heading; falls back to `name` if not set.\n" +
-            "Does not affect tags, env vars, branch names, or any other computed value.",
+            "Does not affect tag names, env vars, or branch names unless referenced explicitly in a template.",
         }),
       ),
 
